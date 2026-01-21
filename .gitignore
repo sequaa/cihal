@@ -56,6 +56,11 @@ build/
 target/
 *.class
 
+
+# Generated Native Projects
+apps/mobile/android/
+apps/mobile/ios/
+
 # Expo
 .expo/
 *.jks
@@ -69,3 +74,4 @@ docs/
 # User specific
 .agent/
 .obsidian/
+.claude/
