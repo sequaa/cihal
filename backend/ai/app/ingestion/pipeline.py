@@ -36,10 +36,16 @@ class IngestionResult:
     channel: str | None = None
 
 
+from typing import Callable
+
+ProgressCallback = Callable[[int, str], None]
+
+
 def ingest_video(
     url_or_id: str,
     process_content_flag: bool = True,
     languages: list[str] | None = None,
+    progress_callback: ProgressCallback | None = None,
 ) -> IngestionResult:
     """
     Ingest a YouTube video into the RAG system.
@@ -71,7 +77,12 @@ def ingest_video(
 
     result = IngestionResult(video_id=video_id, status=IngestionStatus.EXTRACTING)
 
+    def report_progress(progress: int, step: str) -> None:
+        if progress_callback:
+            progress_callback(progress, step)
+
     # Step 1: Extract content
+    report_progress(10, "extracting")
     logger.info(f"[{video_id}] Starting extraction...")
 
     extracted = extract_content(url_or_id, languages=languages)
@@ -92,6 +103,7 @@ def ingest_video(
     )
 
     # Step 2: Store raw content
+    report_progress(40, "embedding_raw")
     result.status = IngestionStatus.EMBEDDING
 
     raw_chunks = add_content(
@@ -107,12 +119,14 @@ def ingest_video(
 
     # Step 3: Process and store processed content
     if process_content_flag:
+        report_progress(60, "processing")
         result.status = IngestionStatus.PROCESSING
 
         logger.info(f"[{video_id}] Processing content...")
         processed = process_content(extracted.text, video_title=result.title)
 
         if processed:
+            report_progress(80, "embedding_processed")
             result.status = IngestionStatus.EMBEDDING
 
             processed_chunks = add_content(
@@ -128,6 +142,7 @@ def ingest_video(
         else:
             logger.warning(f"[{video_id}] Processing failed, raw content only")
 
+    report_progress(100, "completed")
     result.status = IngestionStatus.COMPLETED
     logger.info(
         f"[{video_id}] Ingestion completed: "
