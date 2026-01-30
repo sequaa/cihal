@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     memory_threshold_gb: float = 24.0  # Trigger cleanup when exceeding this
     idle_timeout_seconds: int = 300  # Unload models after 5 min idle
 
+    # Redis
+    redis_url: str = "redis://localhost:6379/0"
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

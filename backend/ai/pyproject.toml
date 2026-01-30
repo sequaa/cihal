@@ -25,6 +25,8 @@ dependencies = [
     # YouTube
     "youtube-transcript-api>=0.6.2",
     "yt-dlp>=2024.1.0",
+    # Redis
+    "redis[hiredis]>=5.0.0",
     # Utilities
     "python-dotenv>=1.0.0",
     "httpx>=0.26.0",
