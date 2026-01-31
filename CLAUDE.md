@@ -19,3 +19,9 @@ AI-powered English speaking practice platform for OPIc exam preparation.
 - `backend/ai/` - FastAPI AI/ML server
 - `packages/ui/` - Shared UI components
 - `docs/` - Project documentation
+
+## Workflow
+
+### Git Commits
+- Use git-commit-helper agent via Task tool for commit analysis
+- Never perform commit analysis directly in main agent
