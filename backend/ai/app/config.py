@@ -10,9 +10,9 @@ class Settings(BaseSettings):
     # Database
     db_host: str = "localhost"
     db_port: int = 5432
-    db_name: str = "opic_rag"
-    db_user: str = "opic"
-    db_password: str = "opic_password"
+    db_name: str = "cihal"
+    db_user: str = "cihal"
+    db_password: str = "cihal123"
 
     # Processing
     chunk_size: int = 500
