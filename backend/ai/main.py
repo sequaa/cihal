@@ -7,7 +7,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel, Field
 
 from app.orchestrator import get_model_manager
@@ -342,6 +342,230 @@ async def transcribe(request: TranscribeRequest):
         model=result.model,
         word_count=result.word_count,
     )
+
+
+# ============ Speech Evaluation ============
+
+
+class EvaluateRequest(BaseModel):
+    audio_path: str = Field(..., description="Path to audio file")
+    question: str = Field(..., description="The OPIc question being answered")
+    target_level: str = Field("IH", description="Target OPIc level (IM1, IM2, IM3, IH, AL)")
+    use_ensemble: bool = Field(False, description="Use ensemble evaluation for reliability")
+    quick_mode: bool = Field(False, description="Quick mode (STT + fluency only)")
+
+
+class EvaluateResponse(BaseModel):
+    transcript: str
+    grade: str
+    confidence: float
+    scores: dict
+    feedback: str
+    sources: list[dict]
+    analysis_time: float
+    is_reliable: bool | None = None  # For ensemble mode
+
+
+@app.post("/api/v1/evaluate", response_model=EvaluateResponse)
+async def evaluate_response(request: EvaluateRequest):
+    """
+    Evaluate an OPIc speaking response.
+
+    This endpoint performs:
+    1. Speech-to-text transcription
+    2. Fluency analysis (WPM, pauses, filler words)
+    3. Pronunciation evaluation (GOP scores)
+    4. Prosody analysis (pitch, rhythm)
+    5. Grade prediction based on rubric
+    6. LLM-generated feedback with RAG context
+    """
+    import tempfile
+    from pathlib import Path
+
+    from app.speech.analyzer import get_speech_analyzer
+    from app.evaluation.scorer import get_scorer
+    from app.evaluation.feedback_generator import get_feedback_generator
+    from app.evaluation.ensemble import get_ensemble_evaluator
+    from app.rag.chain import format_docs
+    from app.rag.vector_store import search_simple
+
+    manager = get_model_manager()
+    audio_path = Path(request.audio_path)
+
+    if not audio_path.exists():
+        raise HTTPException(status_code=400, detail=f"Audio file not found: {audio_path}")
+
+    async with manager.gpu_lock:
+        # Step 1: Speech analysis
+        analyzer = get_speech_analyzer()
+
+        if request.quick_mode:
+            analysis = analyzer.analyze_quick(str(audio_path))
+        else:
+            analysis = analyzer.analyze(str(audio_path))
+
+        if analysis is None:
+            raise HTTPException(status_code=500, detail="Speech analysis failed")
+
+        # Step 2: Score normalization and grade prediction
+        scorer = get_scorer()
+        grade_result = scorer.evaluate(analysis)
+
+        # Step 3: RAG search for relevant context
+        search_query = f"{request.target_level} {request.question} 피드백 tips"
+        rag_docs = search_simple(search_query, k=3)
+        rag_context = format_docs(rag_docs) if rag_docs else ""
+
+        # Step 4: Generate feedback
+        sources = [
+            {
+                "title": doc.metadata.get("title"),
+                "video_id": doc.metadata.get("video_id"),
+                "content_type": doc.metadata.get("content_type"),
+            }
+            for doc in rag_docs
+        ]
+
+        if request.use_ensemble:
+            # Ensemble evaluation for reliability
+            ensemble = get_ensemble_evaluator()
+            result = ensemble.evaluate(
+                grade_result=grade_result,
+                transcript=analysis.transcript,
+                question=request.question,
+                target_level=request.target_level,
+                rag_context=rag_context,
+            )
+
+            return EvaluateResponse(
+                transcript=analysis.transcript,
+                grade=result.final_grade,
+                confidence=result.confidence,
+                scores=result.scores,
+                feedback=result.feedback,
+                sources=sources,
+                analysis_time=analysis.analysis_time,
+                is_reliable=result.is_reliable,
+            )
+        else:
+            # Single evaluation (faster)
+            feedback_gen = get_feedback_generator()
+            feedback_result = feedback_gen.generate(
+                grade_result=grade_result,
+                transcript=analysis.transcript,
+                question=request.question,
+                target_level=request.target_level,
+                rag_context=rag_context,
+            )
+
+            return EvaluateResponse(
+                transcript=analysis.transcript,
+                grade=grade_result.grade,
+                confidence=grade_result.confidence,
+                scores=grade_result.scores.to_dict(),
+                feedback=feedback_result.feedback,
+                sources=sources,
+                analysis_time=analysis.analysis_time,
+            )
+
+
+@app.post("/api/v1/evaluate/upload")
+async def evaluate_uploaded_audio(
+    audio: UploadFile = File(..., description="Audio file to evaluate"),
+    question: str = Form(..., description="The OPIc question being answered"),
+    target_level: str = Form("IH", description="Target OPIc level"),
+    use_ensemble: bool = Form(False, description="Use ensemble evaluation"),
+    quick_mode: bool = Form(False, description="Quick mode"),
+):
+    """
+    Evaluate an uploaded audio file.
+
+    Same as /evaluate but accepts file upload instead of path.
+    """
+    import tempfile
+    from pathlib import Path
+
+    # Save uploaded file to temp location
+    suffix = Path(audio.filename).suffix if audio.filename else ".wav"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        content = await audio.read()
+        tmp.write(content)
+        tmp_path = tmp.name
+
+    try:
+        request = EvaluateRequest(
+            audio_path=tmp_path,
+            question=question,
+            target_level=target_level,
+            use_ensemble=use_ensemble,
+            quick_mode=quick_mode,
+        )
+        return await evaluate_response(request)
+    finally:
+        # Clean up temp file
+        import os
+        os.unlink(tmp_path)
+
+
+class QuickFeedbackRequest(BaseModel):
+    audio_path: str = Field(..., description="Path to audio file")
+
+
+class QuickFeedbackResponse(BaseModel):
+    transcript: str
+    wpm: float | None
+    pause_count: int | None
+    filler_count: int | None
+    fluency_score: float | None
+    feedback: str
+    analysis_time: float
+
+
+@app.post("/api/v1/evaluate/quick", response_model=QuickFeedbackResponse)
+async def quick_feedback(request: QuickFeedbackRequest):
+    """
+    Get quick feedback for real-time practice.
+
+    Only performs STT + fluency analysis (no pronunciation/prosody).
+    Useful for immediate feedback during practice sessions.
+    """
+    from pathlib import Path
+    from app.speech.analyzer import get_speech_analyzer
+    from app.evaluation.scorer import get_scorer
+    from app.evaluation.feedback_generator import get_feedback_generator
+
+    manager = get_model_manager()
+    audio_path = Path(request.audio_path)
+
+    if not audio_path.exists():
+        raise HTTPException(status_code=400, detail=f"Audio file not found: {audio_path}")
+
+    async with manager.gpu_lock:
+        analyzer = get_speech_analyzer()
+        analysis = analyzer.analyze_quick(str(audio_path))
+
+        if analysis is None:
+            raise HTTPException(status_code=500, detail="Analysis failed")
+
+        # Generate template-based quick feedback
+        scorer = get_scorer()
+        scores = scorer.normalize_scores(analysis)
+        grade = scorer.predict_grade(scores)
+
+        feedback_gen = get_feedback_generator()
+        quick_feedback_text = feedback_gen.generate_quick_feedback(scores, grade)
+
+        fluency = analysis.fluency
+
+        return QuickFeedbackResponse(
+            transcript=analysis.transcript,
+            wpm=fluency.wpm if fluency else None,
+            pause_count=fluency.pause_count if fluency else None,
+            filler_count=fluency.filler_count if fluency else None,
+            fluency_score=fluency.fluency_score if fluency else None,
+            feedback=quick_feedback_text,
+            analysis_time=analysis.analysis_time,
+        )
 
 
 if __name__ == "__main__":
