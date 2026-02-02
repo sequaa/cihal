@@ -62,6 +62,11 @@ class ChunkMetadata:
     end_time: float | None = None
     title: str | None = None
     channel: str | None = None
+    # Extended metadata for OPIc-specific filtering
+    level: str | None = None  # IM2, IM3, IH, AL
+    topic_type: str | None = None  # 자기소개, 취미, 롤플레이, 돌발
+    skill: list[str] | None = None  # 발음, 억양, 템플릿 등
+    instructor: str | None = None  # 강사명
 
 
 def add_content(
@@ -71,6 +76,10 @@ def add_content(
     title: str | None = None,
     channel: str | None = None,
     start_time: float | None = None,
+    level: str | None = None,
+    topic_type: str | None = None,
+    skill: list[str] | None = None,
+    instructor: str | None = None,
 ) -> int:
     """
     Add content to vector store with chunking.
@@ -82,6 +91,10 @@ def add_content(
         title: Video title
         channel: Channel name
         start_time: Start time for time-segmented content
+        level: OPIc level (IM2, IM3, IH, AL)
+        topic_type: Topic type (자기소개, 취미, 롤플레이, 돌발)
+        skill: Skills covered (발음, 억양, 템플릿 등)
+        instructor: Instructor name
 
     Returns:
         Number of chunks added
@@ -103,6 +116,14 @@ def add_content(
 
         if start_time is not None:
             metadata["start_time"] = start_time
+        if level is not None:
+            metadata["level"] = level
+        if topic_type is not None:
+            metadata["topic_type"] = topic_type
+        if skill is not None:
+            metadata["skill"] = skill
+        if instructor is not None:
+            metadata["instructor"] = instructor
 
         doc = Document(page_content=chunk, metadata=metadata)
         documents.append(doc)

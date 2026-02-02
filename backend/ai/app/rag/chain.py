@@ -109,13 +109,17 @@ def query(
     manager = get_model_manager()
     vector_store = get_vector_store()
 
-    # Configure retriever
-    search_kwargs = {"k": k}
+    # Configure retriever with MMR for diversity
+    search_kwargs = {
+        "k": k,
+        "fetch_k": k * 3,  # Fetch more candidates for MMR selection
+        "lambda_mult": 0.7,  # Balance between relevance (1.0) and diversity (0.0)
+    }
     if content_type:
         search_kwargs["filter"] = {"content_type": content_type.value}
 
     retriever = vector_store.as_retriever(
-        search_type="similarity",
+        search_type="mmr",
         search_kwargs=search_kwargs,
     )
 

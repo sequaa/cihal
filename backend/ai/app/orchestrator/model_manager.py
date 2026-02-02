@@ -222,6 +222,10 @@ class ModelManager:
 
     # ==================== Embeddings (BGE-M3) ====================
 
+    # Instruction prefixes for BGE-M3 (improves retrieval quality)
+    QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
+    DOCUMENT_INSTRUCTION = ""  # BGE-M3 documents don't need instruction
+
     def load_embeddings(self):
         """Load embedding model."""
         if self._embed_model is not None:
@@ -261,7 +265,9 @@ class ModelManager:
 
     def embed(self, texts: str | list[str]) -> list[list[float]]:
         """
-        Generate embeddings for text(s).
+        Generate embeddings for document text(s).
+
+        Uses L2 normalization for cosine similarity compatibility.
 
         Args:
             texts: Single text or list of texts
@@ -274,13 +280,34 @@ class ModelManager:
         if isinstance(texts, str):
             texts = [texts]
 
+        # Add document instruction prefix if configured
+        if self.DOCUMENT_INSTRUCTION:
+            texts = [self.DOCUMENT_INSTRUCTION + t for t in texts]
+
         self._touch()
-        embeddings = model.encode(texts, convert_to_numpy=True)
+        # normalize_embeddings=True applies L2 normalization
+        embeddings = model.encode(
+            texts, convert_to_numpy=True, normalize_embeddings=True
+        )
         return embeddings.tolist()
 
     def embed_query(self, text: str) -> list[float]:
-        """Embed a single query text."""
-        return self.embed(text)[0]
+        """
+        Embed a single query text with instruction prefix.
+
+        Uses L2 normalization and query-specific instruction for better retrieval.
+        """
+        model = self.load_embeddings()
+
+        # Add query instruction prefix
+        query_text = self.QUERY_INSTRUCTION + text
+
+        self._touch()
+        # normalize_embeddings=True applies L2 normalization
+        embedding = model.encode(
+            query_text, convert_to_numpy=True, normalize_embeddings=True
+        )
+        return embedding.tolist()
 
     @property
     def embeddings_loaded(self) -> bool:
