@@ -522,7 +522,7 @@ class QuickFeedbackResponse(BaseModel):
 
 
 @app.post("/api/v1/evaluate/quick", response_model=QuickFeedbackResponse)
-async def quick_feedback(request: QuickFeedbackRequest):
+async def quick_feedback(request: QuickFeedbackRequest):  # noqa: F811
     """
     Get quick feedback for real-time practice.
 
@@ -566,6 +566,154 @@ async def quick_feedback(request: QuickFeedbackRequest):
             feedback=quick_feedback_text,
             analysis_time=analysis.analysis_time,
         )
+
+
+# ============ Question Generation ============
+
+
+class GenerateQuestionRequest(BaseModel):
+    topic: str = Field(..., description="Question topic (e.g., '여행', '음악')")
+    level: str = Field("IH", description="Difficulty level: IM1, IM2, IM3, IH, AL")
+    question_type: str = Field(
+        "past_experience",
+        description="Question type: self_introduction, description, habit_routine, past_experience, comparison, roleplay, unexpected",
+    )
+
+
+class GeneratedQuestionResponse(BaseModel):
+    question_text: str
+    question_text_ko: str
+    topic: str
+    question_type: str
+    difficulty_level: str
+    follow_up_questions: list[str]
+    sample_answer_outline: str
+    key_expressions: list[str]
+
+
+@app.post("/api/v1/questions/generate", response_model=GeneratedQuestionResponse)
+async def generate_question(request: GenerateQuestionRequest):
+    """
+    Generate a single OPIc question.
+
+    Uses LLM to create an authentic OPIc-style question based on
+    the specified topic, difficulty level, and question type.
+    """
+    from app.question import (
+        DifficultyLevel,
+        QuestionType,
+        generate_question as do_generate,
+    )
+
+    # Validate difficulty level
+    try:
+        level = DifficultyLevel(request.level)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid level: {request.level}. Must be one of: IM1, IM2, IM3, IH, AL",
+        )
+
+    # Validate question type
+    try:
+        q_type = QuestionType(request.question_type)
+    except ValueError:
+        valid_types = [t.value for t in QuestionType]
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid question_type: {request.question_type}. Must be one of: {valid_types}",
+        )
+
+    manager = get_model_manager()
+
+    async with manager.gpu_lock:
+        question = do_generate(request.topic, q_type, level)
+
+    return GeneratedQuestionResponse(**question.to_dict())
+
+
+class BatchGenerateRequest(BaseModel):
+    topic: str = Field(..., description="Question topic")
+    level: str = Field("IH", description="Difficulty level: IM1, IM2, IM3, IH, AL")
+    count: int = Field(3, ge=1, le=7, description="Number of questions (1-7)")
+
+
+class BatchGenerateResponse(BaseModel):
+    topic: str
+    level: str
+    count: int
+    questions: list[GeneratedQuestionResponse]
+
+
+@app.post("/api/v1/questions/generate/batch", response_model=BatchGenerateResponse)
+async def generate_questions_batch(request: BatchGenerateRequest):
+    """
+    Generate multiple diverse OPIc questions.
+
+    Generates a batch of questions with varied question types
+    for comprehensive practice sessions.
+    """
+    from app.question import DifficultyLevel, generate_questions as do_generate_batch
+
+    # Validate difficulty level
+    try:
+        level = DifficultyLevel(request.level)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid level: {request.level}. Must be one of: IM1, IM2, IM3, IH, AL",
+        )
+
+    manager = get_model_manager()
+
+    async with manager.gpu_lock:
+        questions = do_generate_batch(request.topic, level, request.count)
+
+    return BatchGenerateResponse(
+        topic=request.topic,
+        level=request.level,
+        count=len(questions),
+        questions=[GeneratedQuestionResponse(**q.to_dict()) for q in questions],
+    )
+
+
+class TopicsResponse(BaseModel):
+    topics: list[str]
+
+
+@app.get("/api/v1/questions/topics", response_model=TopicsResponse)
+def get_available_topics():
+    """Get list of available topics for question generation."""
+    from app.question import AVAILABLE_TOPICS
+
+    return TopicsResponse(topics=AVAILABLE_TOPICS)
+
+
+class QuestionTypesResponse(BaseModel):
+    types: list[dict]
+
+
+@app.get("/api/v1/questions/types", response_model=QuestionTypesResponse)
+def get_question_types():
+    """Get list of available question types with descriptions."""
+    from app.question import QuestionType
+
+    type_descriptions = {
+        "self_introduction": "자기소개 - Personal background and interests",
+        "description": "묘사 - Describe places, people, or things",
+        "habit_routine": "습관/루틴 - Regular activities and routines",
+        "past_experience": "과거 경험 - Memorable past experiences",
+        "comparison": "비교 - Compare things, places, or time periods",
+        "roleplay": "롤플레이 - Problem-solving scenarios",
+        "unexpected": "돌발 - Unusual situations or hypotheticals",
+    }
+
+    return QuestionTypesResponse(
+        types=[
+            {"value": t.value, "description": type_descriptions.get(t.value, "")}
+            for t in QuestionType
+        ]
+    )
 
 
 if __name__ == "__main__":
