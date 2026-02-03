@@ -8,6 +8,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.orchestrator import get_model_manager
@@ -57,6 +58,15 @@ app = FastAPI(
     description="AI Service for OPIc Training with YouTube RAG Pipeline (MLX Native)",
     version="0.3.0",
     lifespan=lifespan,
+)
+
+# CORS middleware for admin dashboard
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
