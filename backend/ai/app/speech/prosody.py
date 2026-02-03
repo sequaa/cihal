@@ -150,11 +150,14 @@ class ProsodyAnalyzer:
 
             # Extract intensity
             intensity = call(sound, "To Intensity", 100.0, 0.0, "yes")
-            intensity_values = call(intensity, "Get all values")
+            # Use intensity.values matrix directly (Parselmouth returns 2D array)
+            intensity_values = intensity.values.T.flatten()
 
-            # Filter out -200 dB (silence markers)
+            # Filter out -200 dB (silence markers) and undefined values
             intensity_values = np.array(intensity_values)
-            valid_intensity = intensity_values[intensity_values > -100]
+            valid_intensity = intensity_values[
+                (intensity_values > -100) & np.isfinite(intensity_values)
+            ]
 
             if len(valid_intensity) > 0:
                 intensity_mean = float(np.mean(valid_intensity))
@@ -229,11 +232,10 @@ class ProsodyAnalyzer:
         Higher values indicate more variable (potentially less fluent) rhythm.
         """
         try:
-            from parselmouth.praat import call
-
-            values = call(intensity, "Get all values")
+            # Use intensity.values directly instead of Praat call
+            values = intensity.values.T.flatten()
             values = np.array(values)
-            values = values[values > -100]  # Filter silence
+            values = values[(values > -100) & np.isfinite(values)]  # Filter silence
 
             if len(values) > 1:
                 mean_val = np.mean(values)
