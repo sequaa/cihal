@@ -22,6 +22,13 @@ AI-powered English speaking practice platform for OPIc exam preparation.
 
 ## Workflow
 
+### Build & Test
+- **Spring Boot (backend/api)**: Use Docker for build/test (local Java is 17, project requires 21)
+  ```bash
+  cd backend/api && docker build -t cihal-api-test .
+  ```
+- **Python (backend/ai)**: Use `python3` command (not `python`)
+
 ### Git Commits
 - Use git-commit-helper agent via Task tool for commit analysis
 - Never perform commit analysis directly in main agent

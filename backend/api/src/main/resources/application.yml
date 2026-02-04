@@ -20,3 +20,16 @@ logging:
   level:
     com.cihal: DEBUG
     org.hibernate.SQL: DEBUG
+
+# AI Server configuration
+ai:
+  server:
+    url: ${AI_SERVER_URL:http://localhost:8000}
+    timeout: ${AI_SERVER_TIMEOUT:60}
+
+# Exam question bank configuration
+exam:
+  question:
+    min-per-topic: ${EXAM_MIN_QUESTIONS_PER_TOPIC:10}
+    generation:
+      cron: ${EXAM_QUESTION_GENERATION_CRON:0 0 3 * * ?}
