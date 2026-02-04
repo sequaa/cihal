@@ -1,6 +1,7 @@
 package com.cihal.api.exam.adapter.out.client;
 
 import com.cihal.api.exam.application.port.out.AIServerClient;
+import com.cihal.api.exam.application.port.out.SpeechEvaluationPort;
 import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.QuestionType;
 import lombok.extern.slf4j.Slf4j;
@@ -16,10 +17,11 @@ import java.util.Map;
 
 @Slf4j
 @Component
-public class AIServerClientAdapter implements AIServerClient {
+public class AIServerClientAdapter implements AIServerClient, SpeechEvaluationPort {
 
     private final WebClient webClient;
     private final Duration timeout;
+    private final Duration evaluationTimeout;
 
     public AIServerClientAdapter(
             @Value("${ai.server.url:http://localhost:8000}") String aiServerUrl,
@@ -29,6 +31,7 @@ public class AIServerClientAdapter implements AIServerClient {
                 .baseUrl(aiServerUrl)
                 .build();
         this.timeout = Duration.ofSeconds(timeoutSeconds);
+        this.evaluationTimeout = Duration.ofSeconds(timeoutSeconds * 3);
     }
 
     @Override
@@ -83,6 +86,66 @@ public class AIServerClientAdapter implements AIServerClient {
             throw new RuntimeException("Failed to generate batch questions from AI server", e);
         } catch (Exception e) {
             log.error("Failed to connect to AI server", e);
+            throw new RuntimeException("Failed to connect to AI server", e);
+        }
+    }
+
+    @Override
+    public EvaluationResultDto evaluateAudio(AudioEvaluationRequest request) {
+        log.info("Requesting audio evaluation: questionType={}, level={}",
+                request.questionType(), request.difficultyLevel());
+
+        try {
+            Map<String, Object> requestBody = Map.of(
+                    "audio_url", request.audioUrl(),
+                    "question_text", request.questionText(),
+                    "question_type", request.questionType(),
+                    "difficulty_level", request.difficultyLevel()
+            );
+
+            return webClient.post()
+                    .uri("/api/v1/evaluate/audio")
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToMono(EvaluationResultDto.class)
+                    .timeout(evaluationTimeout)
+                    .block();
+        } catch (WebClientResponseException e) {
+            log.error("AI server error during audio evaluation: status={}, body={}",
+                    e.getStatusCode(), e.getResponseBodyAsString());
+            throw new RuntimeException("Failed to evaluate audio response", e);
+        } catch (Exception e) {
+            log.error("Failed to connect to AI server for audio evaluation", e);
+            throw new RuntimeException("Failed to connect to AI server", e);
+        }
+    }
+
+    @Override
+    public EvaluationResultDto evaluateText(TextEvaluationRequest request) {
+        log.info("Requesting text evaluation: questionType={}, level={}",
+                request.questionType(), request.difficultyLevel());
+
+        try {
+            Map<String, Object> requestBody = Map.of(
+                    "text_content", request.textContent(),
+                    "question_text", request.questionText(),
+                    "question_type", request.questionType(),
+                    "difficulty_level", request.difficultyLevel()
+            );
+
+            return webClient.post()
+                    .uri("/api/v1/evaluate/text")
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToMono(EvaluationResultDto.class)
+                    .timeout(evaluationTimeout)
+                    .block();
+        } catch (WebClientResponseException e) {
+            log.error("AI server error during text evaluation: status={}, body={}",
+                    e.getStatusCode(), e.getResponseBodyAsString());
+            throw new RuntimeException("Failed to evaluate text response", e);
+        } catch (Exception e) {
+            log.error("Failed to connect to AI server for text evaluation", e);
             throw new RuntimeException("Failed to connect to AI server", e);
         }
     }

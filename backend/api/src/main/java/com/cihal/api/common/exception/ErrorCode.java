@@ -22,6 +22,12 @@ public enum ErrorCode {
     // Exam
     EXAM_NOT_FOUND(HttpStatus.NOT_FOUND, "EXAM_001", "Exam not found"),
     QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "EXAM_002", "Question not found"),
+    ANSWER_NOT_FOUND(HttpStatus.NOT_FOUND, "EXAM_003", "Answer not found"),
+    ANSWER_ALREADY_EXISTS(HttpStatus.CONFLICT, "EXAM_004", "Answer already exists for this question"),
+    EVALUATION_NOT_FOUND(HttpStatus.NOT_FOUND, "EXAM_005", "Evaluation result not found"),
+    INVALID_ANSWER_TYPE(HttpStatus.BAD_REQUEST, "EXAM_006", "Invalid answer type"),
+    FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "EXAM_007", "File upload failed"),
+    EVALUATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "EXAM_008", "Answer evaluation failed"),
 
     // Auth
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "AUTH_001", "Unauthorized"),
