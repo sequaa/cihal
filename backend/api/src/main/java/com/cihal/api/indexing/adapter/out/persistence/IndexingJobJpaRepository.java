@@ -16,4 +16,8 @@ public interface IndexingJobJpaRepository extends JpaRepository<IndexingJob, Lon
 
     @Query("SELECT j FROM IndexingJob j ORDER BY j.createdAt DESC LIMIT :limit")
     List<IndexingJob> findRecentJobs(@Param("limit") int limit);
+
+    boolean existsByYoutubeUrlAndStatus(String youtubeUrl, JobStatus status);
+
+    Optional<IndexingJob> findByYoutubeUrlAndStatus(String youtubeUrl, JobStatus status);
 }

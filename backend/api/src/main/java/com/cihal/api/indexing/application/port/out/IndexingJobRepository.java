@@ -12,4 +12,6 @@ public interface IndexingJobRepository {
     List<IndexingJob> findByStatus(JobStatus status);
     List<IndexingJob> findRecentJobs(int limit);
     long countByStatus(JobStatus status);
+    boolean existsByYoutubeUrlAndStatus(String youtubeUrl, JobStatus status);
+    Optional<IndexingJob> findByYoutubeUrlAndStatus(String youtubeUrl, JobStatus status);
 }

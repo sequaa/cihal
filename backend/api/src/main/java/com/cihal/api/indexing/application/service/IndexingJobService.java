@@ -27,6 +27,13 @@ public class IndexingJobService implements SubmitIndexingJobUseCase, GetIndexing
     @Override
     @Transactional
     public IndexingJobInfo submit(String youtubeUrl) {
+        // Check if already completed
+        if (jobRepository.existsByYoutubeUrlAndStatus(youtubeUrl, JobStatus.COMPLETED)) {
+            return jobRepository.findByYoutubeUrlAndStatus(youtubeUrl, JobStatus.COMPLETED)
+                    .map(IndexingJobInfo::from)
+                    .orElseThrow();
+        }
+
         String jobId = UUID.randomUUID().toString();
 
         IndexingJob job = IndexingJob.builder()
@@ -39,6 +46,14 @@ public class IndexingJobService implements SubmitIndexingJobUseCase, GetIndexing
         jobQueuePort.enqueue(jobId, youtubeUrl);
 
         return IndexingJobInfo.from(job);
+    }
+
+    @Override
+    @Transactional
+    public List<IndexingJobInfo> submitBatch(List<String> youtubeUrls) {
+        return youtubeUrls.stream()
+                .map(this::submit)
+                .toList();
     }
 
     @Override

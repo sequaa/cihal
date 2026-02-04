@@ -39,4 +39,14 @@ public class IndexingJobRepositoryAdapter implements IndexingJobRepository {
     public long countByStatus(JobStatus status) {
         return jpaRepository.countByStatus(status);
     }
+
+    @Override
+    public boolean existsByYoutubeUrlAndStatus(String youtubeUrl, JobStatus status) {
+        return jpaRepository.existsByYoutubeUrlAndStatus(youtubeUrl, status);
+    }
+
+    @Override
+    public Optional<IndexingJob> findByYoutubeUrlAndStatus(String youtubeUrl, JobStatus status) {
+        return jpaRepository.findByYoutubeUrlAndStatus(youtubeUrl, status);
+    }
 }

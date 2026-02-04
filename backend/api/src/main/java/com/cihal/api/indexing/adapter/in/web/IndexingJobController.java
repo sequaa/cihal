@@ -30,9 +30,12 @@ public class IndexingJobController {
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
 
     @PostMapping("/jobs")
-    public ResponseEntity<ApiResponse<JobResponse>> submitJob(@Valid @RequestBody SubmitJobRequest request) {
-        var jobInfo = submitJobUseCase.submit(request.youtubeUrl());
-        return ResponseEntity.ok(ApiResponse.success(JobResponse.from(jobInfo)));
+    public ResponseEntity<ApiResponse<List<JobResponse>>> submitJobs(@Valid @RequestBody SubmitJobRequest request) {
+        var jobInfos = submitJobUseCase.submitBatch(request.youtubeUrls());
+        var responses = jobInfos.stream()
+                .map(JobResponse::from)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.success(responses));
     }
 
     @GetMapping("/jobs/{jobId}")
