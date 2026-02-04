@@ -19,6 +19,10 @@ public enum ErrorCode {
     SURVEY_NOT_FOUND(HttpStatus.NOT_FOUND, "SURVEY_001", "Survey not found"),
     SURVEY_VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "SURVEY_002", "Survey validation failed"),
 
+    // Exam
+    EXAM_NOT_FOUND(HttpStatus.NOT_FOUND, "EXAM_001", "Exam not found"),
+    QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "EXAM_002", "Question not found"),
+
     // Auth
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "AUTH_001", "Unauthorized"),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH_002", "Invalid token");
