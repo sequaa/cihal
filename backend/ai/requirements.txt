@@ -35,6 +35,9 @@ aiofiles>=23.0.0
 tenacity>=8.0.0
 psutil>=5.9.0
 
+# Redis
+redis[hiredis]>=5.0.0
+
 # RAG Optimization
 rank-bm25>=0.2.2
 

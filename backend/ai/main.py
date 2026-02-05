@@ -33,22 +33,33 @@ async def idle_check_task():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan handler."""
+    from app.worker.queue_consumer import (
+        consume_evaluation_queue,
+        consume_question_queue,
+        consume_indexing_queue,
+        close_redis,
+    )
+
     logger.info("Starting OPIc AI Server (MLX Native)...")
     manager = get_model_manager()
     logger.info(f"Memory at startup: {manager.get_memory_stats().process_gb:.1f}GB")
 
-    # Start background idle check task
-    task = asyncio.create_task(idle_check_task())
-    logger.info("Idle timeout checker started (5 min timeout)")
+    # Start background tasks
+    tasks = [
+        asyncio.create_task(idle_check_task()),
+        asyncio.create_task(consume_evaluation_queue()),
+        asyncio.create_task(consume_question_queue()),
+        asyncio.create_task(consume_indexing_queue()),
+    ]
+    logger.info("Background tasks started: idle checker, evaluation/question/indexing queue consumers")
 
     yield
 
     # Cleanup
-    task.cancel()
-    try:
-        await task
-    except asyncio.CancelledError:
-        pass
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    await close_redis()
     logger.info("Shutting down OPIc AI Server...")
     manager.unload_all()
 
