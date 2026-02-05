@@ -2,6 +2,7 @@ package com.cihal.api.exam.adapter.out.persistence;
 
 import com.cihal.api.exam.application.port.out.AnswerRepository;
 import com.cihal.api.exam.domain.model.Answer;
+import com.cihal.api.exam.domain.model.AnswerStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -42,5 +43,10 @@ public class AnswerRepositoryAdapter implements AnswerRepository {
     @Override
     public boolean existsByExamSetIdAndQuestionId(Long examSetId, Long questionId) {
         return jpaRepository.existsByExamSetIdAndQuestionId(examSetId, questionId);
+    }
+
+    @Override
+    public List<Answer> findByStatus(AnswerStatus status) {
+        return jpaRepository.findByStatus(status);
     }
 }

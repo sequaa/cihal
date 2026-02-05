@@ -93,6 +93,14 @@ public class AnswerController {
         return ResponseEntity.ok(ApiResponse.success(AnswerResponse.from(answerInfo)));
     }
 
+    @GetMapping("/answers/{answerId}/status")
+    public ResponseEntity<ApiResponse<AnswerResponse>> getAnswerStatus(
+            @PathVariable Long answerId
+    ) {
+        AnswerInfo answerInfo = answerUseCase.getAnswer(answerId);
+        return ResponseEntity.ok(ApiResponse.success(AnswerResponse.from(answerInfo)));
+    }
+
     @GetMapping("/answers/{answerId}/evaluation")
     public ResponseEntity<ApiResponse<EvaluationResultResponse>> getEvaluation(
             @PathVariable Long answerId

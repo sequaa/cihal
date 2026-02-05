@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -32,7 +33,7 @@ public class MinIOFileStorageAdapter implements FileStoragePort {
     @Override
     public String uploadAudio(Long userId, Long examSetId, Long questionId,
                               InputStream inputStream, String contentType, long size) {
-        String objectPath = generateObjectPath(userId, examSetId, questionId);
+        String objectPath = generateObjectPath(userId, examSetId, questionId, contentType);
 
         try {
             minioClient.putObject(
@@ -85,8 +86,26 @@ public class MinIOFileStorageAdapter implements FileStoragePort {
         }
     }
 
-    private String generateObjectPath(Long userId, Long examSetId, Long questionId) {
+    private String generateObjectPath(Long userId, Long examSetId, Long questionId, String contentType) {
         String timestamp = LocalDateTime.now().format(TIMESTAMP_FORMAT);
-        return String.format("answers/%d/%d/%d_%s.webm", userId, examSetId, questionId, timestamp);
+        String extension = resolveExtension(contentType);
+        return String.format("answers/%d/%d/%d_%s%s", userId, examSetId, questionId, timestamp, extension);
+    }
+
+    private static final Map<String, String> CONTENT_TYPE_EXTENSIONS = Map.of(
+            "audio/webm", ".webm",
+            "audio/wav", ".wav",
+            "audio/wave", ".wav",
+            "audio/mpeg", ".mp3",
+            "audio/mp4", ".m4a",
+            "audio/ogg", ".ogg",
+            "audio/flac", ".flac"
+    );
+
+    private String resolveExtension(String contentType) {
+        if (contentType == null) {
+            return ".webm";
+        }
+        return CONTENT_TYPE_EXTENSIONS.getOrDefault(contentType.toLowerCase(), ".webm");
     }
 }

@@ -1,6 +1,7 @@
 package com.cihal.api.exam.application.port.out;
 
 import com.cihal.api.exam.domain.model.Answer;
+import com.cihal.api.exam.domain.model.AnswerStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,4 +19,6 @@ public interface AnswerRepository {
     Optional<Answer> findByExamSetIdAndQuestionId(Long examSetId, Long questionId);
 
     boolean existsByExamSetIdAndQuestionId(Long examSetId, Long questionId);
+
+    List<Answer> findByStatus(AnswerStatus status);
 }

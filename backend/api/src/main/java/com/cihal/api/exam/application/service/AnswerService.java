@@ -7,15 +7,14 @@ import com.cihal.api.exam.application.port.in.dto.AnswerInfo;
 import com.cihal.api.exam.application.port.in.dto.EvaluationInfo;
 import com.cihal.api.exam.application.port.out.*;
 import com.cihal.api.exam.domain.model.*;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -28,8 +27,7 @@ public class AnswerService implements AnswerUseCase {
     private final ExamSetRepository examSetRepository;
     private final QuestionRepository questionRepository;
     private final FileStoragePort fileStoragePort;
-    private final SpeechEvaluationPort speechEvaluationPort;
-    private final ObjectMapper objectMapper;
+    private final EvaluationQueuePort evaluationQueuePort;
 
     @Override
     @Transactional
@@ -123,85 +121,38 @@ public class AnswerService implements AnswerUseCase {
     }
 
     @Override
-    @Async
     @Transactional
     public void requestEvaluation(Long answerId) {
         Answer answer = findAnswer(answerId);
         answer.startAnalysis();
         answerRepository.save(answer);
 
-        try {
-            SpeechEvaluationPort.EvaluationResultDto result;
-            Question question = answer.getQuestion();
+        Question question = answer.getQuestion();
+        String jobId = "eval-" + answerId + "-" + UUID.randomUUID().toString().substring(0, 8);
 
-            if (answer.isAudioAnswer()) {
-                String presignedUrl = fileStoragePort.getPresignedUrl(answer.getAudioFileUrl());
-                result = speechEvaluationPort.evaluateAudio(
-                        new SpeechEvaluationPort.AudioEvaluationRequest(
-                                presignedUrl,
-                                question.getQuestionText(),
-                                question.getQuestionType().getValue(),
-                                question.getDifficultyLevel().getValue()
-                        )
-                );
-            } else {
-                result = speechEvaluationPort.evaluateText(
-                        new SpeechEvaluationPort.TextEvaluationRequest(
-                                answer.getTextContent(),
-                                question.getQuestionText(),
-                                question.getQuestionType().getValue(),
-                                question.getDifficultyLevel().getValue()
-                        )
-                );
-            }
-
-            saveEvaluationResult(answer, result);
-            answer.completeAnalysis();
-            answerRepository.save(answer);
-
-            log.info("Evaluation completed: answerId={}, grade={}",
-                    answerId, result.predictedGrade());
-
-        } catch (Exception e) {
-            log.error("Evaluation failed: answerId={}", answerId, e);
-            answer.failAnalysis();
-            answerRepository.save(answer);
+        String audioUrl = null;
+        if (answer.isAudioAnswer() && answer.getAudioFileUrl() != null) {
+            audioUrl = fileStoragePort.getPresignedUrl(answer.getAudioFileUrl());
         }
-    }
 
-    private void saveEvaluationResult(Answer answer, SpeechEvaluationPort.EvaluationResultDto result) {
-        EvaluationResult evaluationResult = EvaluationResult.builder()
-                .answer(answer)
-                .transcript(result.transcript())
-                .predictedGrade(result.predictedGrade())
-                .confidence(result.confidence())
-                .pronunciationScore(result.scores() != null ? result.scores().pronunciation() : null)
-                .fluencyScore(result.scores() != null ? result.scores().fluency() : null)
-                .intonationScore(result.scores() != null ? result.scores().intonation() : null)
-                .grammarScore(result.scores() != null ? result.scores().grammar() : null)
-                .vocabularyScore(result.scores() != null ? result.scores().vocabulary() : null)
-                .coherenceScore(result.scores() != null ? result.scores().coherence() : null)
-                .weightedAverage(result.scores() != null ? result.scores().weightedAverage() : null)
-                .wpm(result.fluencyDetails() != null ? result.fluencyDetails().wpm() : null)
-                .pauseCount(result.fluencyDetails() != null ? result.fluencyDetails().pauseCount() : null)
-                .fillerCount(result.fluencyDetails() != null ? result.fluencyDetails().fillerCount() : null)
-                .feedback(result.feedback())
-                .strengths(toJson(result.strengths()))
-                .weaknesses(toJson(result.weaknesses()))
-                .build();
+        EvaluationQueuePort.EvaluationJob job = new EvaluationQueuePort.EvaluationJob(
+                jobId,
+                answerId,
+                answer.getAnswerType().name(),
+                audioUrl,
+                answer.getTextContent(),
+                question.getQuestionText(),
+                question.getQuestionType().getValue(),
+                question.getDifficultyLevel().getValue()
+        );
 
-        evaluationResultRepository.save(evaluationResult);
-    }
+        evaluationQueuePort.enqueue(job);
 
-    private String toJson(List<String> list) {
-        if (list == null || list.isEmpty()) {
-            return null;
-        }
-        try {
-            return objectMapper.writeValueAsString(list);
-        } catch (Exception e) {
-            return null;
-        }
+        // Store job ID mapping for polling
+        answer.setEvaluationJobId(jobId);
+        answerRepository.save(answer);
+
+        log.info("Evaluation job enqueued: answerId={}, jobId={}", answerId, jobId);
     }
 
     private void validateNotAlreadyAnswered(Long examSetId, Long questionId) {

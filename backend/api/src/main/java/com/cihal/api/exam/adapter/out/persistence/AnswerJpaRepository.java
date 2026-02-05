@@ -1,6 +1,7 @@
 package com.cihal.api.exam.adapter.out.persistence;
 
 import com.cihal.api.exam.domain.model.Answer;
+import com.cihal.api.exam.domain.model.AnswerStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,4 +27,6 @@ public interface AnswerJpaRepository extends JpaRepository<Answer, Long> {
             @Param("examSetId") Long examSetId,
             @Param("questionId") Long questionId
     );
+
+    List<Answer> findByStatus(AnswerStatus status);
 }

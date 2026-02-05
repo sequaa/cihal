@@ -54,6 +54,13 @@ public class Answer {
 
     private LocalDateTime analyzedAt;
 
+    @Column(length = 100)
+    private String evaluationJobId;
+
+    public void setEvaluationJobId(String evaluationJobId) {
+        this.evaluationJobId = evaluationJobId;
+    }
+
     @PrePersist
     protected void onCreate() {
         submittedAt = LocalDateTime.now();
