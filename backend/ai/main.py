@@ -517,6 +517,149 @@ async def evaluate_uploaded_audio(
         os.unlink(tmp_path)
 
 
+# ============ RAG-based Evaluation (v2) ============
+
+
+class EvaluateV2Request(BaseModel):
+    audio_path: str = Field(..., description="Path to audio file")
+    question: str = Field(..., description="The OPIc question being answered")
+    target_level: str = Field("IH", description="Target OPIc level (IM1, IM2, IM3, IH, AL)")
+    use_ensemble: bool = Field(False, description="Use ensemble evaluation for reliability")
+
+
+class EvaluateV2Response(BaseModel):
+    transcript: str
+    grade: str
+    confidence: float
+    scores: dict
+    feedback: str
+    strengths: list[str]
+    weaknesses: list[str]
+    tips: list[str]
+    is_ensemble: bool
+    rag_document_count: int
+    analysis_time: float
+
+
+@app.post("/api/v1/evaluate/v2", response_model=EvaluateV2Response)
+async def evaluate_response_v2(request: EvaluateV2Request):
+    """
+    RAG + LLM integrated OPIc evaluation (v2).
+
+    This endpoint uses CRAG (Corrective RAG) workflow to:
+    1. Retrieve relevant OPIc evaluation criteria from vector store
+    2. Verify document relevance and re-query if needed
+    3. Combine speech analysis with RAG context for comprehensive evaluation
+
+    Features:
+    - Dynamic evaluation using retrieved OPIc criteria
+    - CRAG ensures relevant documents are used
+    - Ensemble mode for higher reliability (3 evaluations with majority vote)
+    - Detailed feedback with strengths, weaknesses, and tips
+    """
+    import time
+    from pathlib import Path
+
+    from app.speech.analyzer import get_speech_analyzer
+    from app.evaluation.rag_evaluator import evaluate_with_rag
+
+    manager = get_model_manager()
+    audio_path = Path(request.audio_path)
+
+    if not audio_path.exists():
+        raise HTTPException(status_code=400, detail=f"Audio file not found: {audio_path}")
+
+    start_time = time.time()
+
+    async with manager.gpu_lock:
+        # Step 1: Speech analysis
+        analyzer = get_speech_analyzer()
+        analysis = analyzer.analyze(str(audio_path))
+
+        if analysis is None:
+            raise HTTPException(status_code=500, detail="Speech analysis failed")
+
+        # Step 2: Convert analysis to dict for RAG evaluator
+        speech_analysis_dict = {
+            "transcript": analysis.transcript,
+            "pronunciation": {
+                "overall_score": analysis.pronunciation.overall_score
+            } if analysis.pronunciation else None,
+            "fluency": {
+                "wpm": analysis.fluency.wpm,
+                "filler_count": analysis.fluency.filler_count,
+                "pause_count": analysis.fluency.pause_count,
+                "fluency_score": analysis.fluency.fluency_score,
+            } if analysis.fluency else None,
+            "prosody": {
+                "intonation_score": analysis.prosody.intonation_score,
+                "pitch_mean": analysis.prosody.pitch_mean,
+                "pitch_std": analysis.prosody.pitch_std,
+            } if analysis.prosody else None,
+        }
+
+        # Step 3: RAG-based evaluation
+        result = evaluate_with_rag(
+            transcript=analysis.transcript,
+            question=request.question,
+            speech_analysis=speech_analysis_dict,
+            target_level=request.target_level,
+            use_ensemble=request.use_ensemble,
+        )
+
+    total_time = time.time() - start_time
+
+    return EvaluateV2Response(
+        transcript=analysis.transcript,
+        grade=result.grade,
+        confidence=result.confidence,
+        scores=result.scores,
+        feedback=result.feedback,
+        strengths=result.strengths,
+        weaknesses=result.weaknesses,
+        tips=result.tips,
+        is_ensemble=result.is_ensemble,
+        rag_document_count=len(result.rag_documents),
+        analysis_time=round(total_time, 2),
+    )
+
+
+@app.post("/api/v1/evaluate/v2/upload")
+async def evaluate_uploaded_audio_v2(
+    audio: UploadFile = File(..., description="Audio file to evaluate"),
+    question: str = Form(..., description="The OPIc question being answered"),
+    target_level: str = Form("IH", description="Target OPIc level"),
+    use_ensemble: bool = Form(False, description="Use ensemble evaluation"),
+):
+    """
+    RAG + LLM integrated evaluation with file upload.
+
+    Same as /evaluate/v2 but accepts file upload instead of path.
+    """
+    import tempfile
+    from pathlib import Path
+
+    # Save uploaded file to temp location
+    suffix = Path(audio.filename).suffix if audio.filename else ".wav"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        content = await audio.read()
+        tmp.write(content)
+        tmp_path = tmp.name
+
+    try:
+        request = EvaluateV2Request(
+            audio_path=tmp_path,
+            question=question,
+            target_level=target_level,
+            use_ensemble=use_ensemble,
+        )
+        return await evaluate_response_v2(request)
+    finally:
+        # Clean up temp file
+        import os
+        os.unlink(tmp_path)
+
+
 class QuickFeedbackRequest(BaseModel):
     audio_path: str = Field(..., description="Path to audio file")
 
