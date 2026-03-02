@@ -2,6 +2,7 @@ package com.cihal.api.exam.application.port.in;
 
 import com.cihal.api.exam.application.port.in.dto.AnswerInfo;
 import com.cihal.api.exam.application.port.in.dto.EvaluationInfo;
+import com.cihal.api.exam.application.port.in.dto.ScriptTemplateInfo;
 
 import java.io.InputStream;
 import java.util.List;
@@ -17,7 +18,7 @@ public interface AnswerUseCase {
      * Submit an audio answer
      */
     AnswerInfo submitAudioAnswer(Long userId, Long examSetId, Long questionId,
-                                  InputStream audioStream, String contentType, long size);
+            InputStream audioStream, String contentType, long size);
 
     /**
      * Get answer by ID
@@ -38,4 +39,9 @@ public interface AnswerUseCase {
      * Trigger evaluation for an answer (async)
      */
     void requestEvaluation(Long answerId);
+
+    /**
+     * Get script template from an answer
+     */
+    ScriptTemplateInfo getScriptTemplate(Long answerId);
 }

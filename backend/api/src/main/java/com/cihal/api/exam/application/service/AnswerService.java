@@ -5,6 +5,7 @@ import com.cihal.api.common.exception.ErrorCode;
 import com.cihal.api.exam.application.port.in.AnswerUseCase;
 import com.cihal.api.exam.application.port.in.dto.AnswerInfo;
 import com.cihal.api.exam.application.port.in.dto.EvaluationInfo;
+import com.cihal.api.exam.application.port.in.dto.ScriptTemplateInfo;
 import com.cihal.api.exam.application.port.out.*;
 import com.cihal.api.exam.domain.model.*;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +57,7 @@ public class AnswerService implements AnswerUseCase {
     @Override
     @Transactional
     public AnswerInfo submitAudioAnswer(Long userId, Long examSetId, Long questionId,
-                                         InputStream audioStream, String contentType, long size) {
+            InputStream audioStream, String contentType, long size) {
         validateNotAlreadyAnswered(examSetId, questionId);
 
         ExamSet examSet = findExamSet(examSetId);
@@ -99,8 +100,7 @@ public class AnswerService implements AnswerUseCase {
                     info.audioDuration(),
                     info.status(),
                     info.submittedAt(),
-                    info.analyzedAt()
-            );
+                    info.analyzedAt());
         }
 
         return info;
@@ -143,8 +143,7 @@ public class AnswerService implements AnswerUseCase {
                 answer.getTextContent(),
                 question.getQuestionText(),
                 question.getQuestionType().getValue(),
-                question.getDifficultyLevel().getValue()
-        );
+                question.getDifficultyLevel().getValue());
 
         evaluationQueuePort.enqueue(job);
 
@@ -164,6 +163,22 @@ public class AnswerService implements AnswerUseCase {
     private Answer findAnswer(Long answerId) {
         return answerRepository.findById(answerId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANSWER_NOT_FOUND));
+    }
+
+    @Override
+    public ScriptTemplateInfo getScriptTemplate(Long answerId) {
+        Answer answer = answerRepository.findById(answerId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ANSWER_NOT_FOUND));
+
+        String content = answer.getTextContent() != null ? answer.getTextContent() : "";
+        var question = answer.getQuestion();
+
+        return new ScriptTemplateInfo(
+                content,
+                question.getTopicCategory(),
+                question.getTopic(),
+                question.getQuestionType(),
+                answer.getId());
     }
 
     private ExamSet findExamSet(Long examSetId) {
