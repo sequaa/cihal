@@ -31,7 +31,10 @@ public enum ErrorCode {
 
     // Auth
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "AUTH_001", "Unauthorized"),
-    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH_002", "Invalid token");
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH_002", "Invalid token"),
+
+    // Script
+    SCRIPT_NOT_FOUND(HttpStatus.NOT_FOUND, "SCRIPT_001", "Script not found");
 
     private final HttpStatus status;
     private final String code;
