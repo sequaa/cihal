@@ -10,6 +10,7 @@ from app.question.models import (
     DifficultyLevel,
     GeneratedQuestion,
     QuestionType,
+    TopicCategory,
 )
 from app.question.prompts import (
     BATCH_GENERATION_PROMPT,
@@ -74,6 +75,7 @@ def _extract_json(response: str) -> str:
 
 def _create_fallback_question(
     topic: str,
+    topic_category: TopicCategory,
     question_type: QuestionType,
     difficulty_level: DifficultyLevel,
 ) -> GeneratedQuestion:
@@ -103,23 +105,24 @@ def _create_fallback_question(
             f"Imagine you need to help a friend with {topic}. What would you say?",
             f"친구를 {topic}에 대해 도와줘야 한다고 상상해보세요. 뭐라고 말하시겠어요?",
         ),
-        QuestionType.UNEXPECTED: (
-            f"What would you do if something unexpected happened related to {topic}?",
-            f"{topic}와 관련해서 예상치 못한 일이 생기면 어떻게 하시겠어요?",
-        ),
     }
 
-    en_text, ko_text = fallback_questions.get(
-        question_type,
-        (
-            f"Tell me about your experience with {topic}.",
-            f"{topic}에 대한 경험을 말해주세요.",
-        ),
-    )
+    if topic_category == TopicCategory.UNEXPECTED:
+        en_text = f"What would you do if something unexpected happened related to {topic}?"
+        ko_text = f"{topic}와 관련해서 예상치 못한 일이 생기면 어떻게 하시겠어요?"
+    else:
+        en_text, ko_text = fallback_questions.get(
+            question_type,
+            (
+                f"Tell me about your experience with {topic}.",
+                f"{topic}에 대한 경험을 말해주세요.",
+            ),
+        )
 
     return GeneratedQuestion(
         question_text=en_text,
         question_text_ko=ko_text,
+        topic_category=topic_category,
         topic=topic,
         question_type=question_type,
         difficulty_level=difficulty_level,
@@ -155,6 +158,7 @@ class QuestionGenerator:
     def generate(
         self,
         topic: str,
+        topic_category: TopicCategory,
         question_type: QuestionType,
         difficulty_level: DifficultyLevel,
     ) -> GeneratedQuestion:
@@ -173,13 +177,14 @@ class QuestionGenerator:
 
         prompt = QUESTION_GENERATION_PROMPT.format(
             topic=topic,
+            topic_category=topic_category.value,
             question_type=question_type.value,
             difficulty_level=difficulty_level.value,
         )
 
         logger.info(
             f"Generating question: topic={topic}, "
-            f"type={question_type.value}, level={difficulty_level.value}"
+            f"category={topic_category.value}, type={question_type.value}, level={difficulty_level.value}"
         )
 
         raw_response = manager.generate(
@@ -189,7 +194,7 @@ class QuestionGenerator:
         )
 
         return self._parse_response(
-            raw_response, topic, question_type, difficulty_level
+            raw_response, topic, topic_category, question_type, difficulty_level
         )
 
     def generate_batch(
@@ -238,6 +243,7 @@ class QuestionGenerator:
         self,
         raw_response: str,
         topic: str,
+        topic_category: TopicCategory,
         question_type: QuestionType,
         difficulty_level: DifficultyLevel,
     ) -> GeneratedQuestion:
@@ -253,6 +259,7 @@ class QuestionGenerator:
             return GeneratedQuestion(
                 question_text=data.get("question_text", ""),
                 question_text_ko=data.get("question_text_ko", ""),
+                topic_category=topic_category,
                 topic=topic,
                 question_type=question_type,
                 difficulty_level=difficulty_level,
@@ -263,7 +270,7 @@ class QuestionGenerator:
         except (json.JSONDecodeError, KeyError, AttributeError) as e:
             logger.warning(f"Failed to parse LLM response: {e}")
             logger.debug(f"Raw response: {raw_response[:500]}")
-            return _create_fallback_question(topic, question_type, difficulty_level)
+            return _create_fallback_question(topic, topic_category, question_type, difficulty_level)
 
     def _parse_batch_response(
         self,
@@ -288,11 +295,18 @@ class QuestionGenerator:
                     q_type = QuestionType(q_type_str)
                 except ValueError:
                     q_type = QuestionType.PAST_EXPERIENCE
+                    
+                t_cat_str = item.get("topic_category", "survey")
+                try:
+                    t_cat = TopicCategory(t_cat_str)
+                except ValueError:
+                    t_cat = TopicCategory.SURVEY
 
                 questions.append(
                     GeneratedQuestion(
                         question_text=item.get("question_text", ""),
                         question_text_ko=item.get("question_text_ko", ""),
+                        topic_category=t_cat,
                         topic=topic,
                         question_type=q_type,
                         difficulty_level=difficulty_level,
@@ -309,8 +323,9 @@ class QuestionGenerator:
         question_types = list(QuestionType)
         while len(questions) < expected_count:
             q_type = question_types[len(questions) % len(question_types)]
+            t_cat = TopicCategory.UNEXPECTED if len(questions) % 3 == 0 else TopicCategory.SURVEY
             questions.append(
-                _create_fallback_question(topic, q_type, difficulty_level)
+                _create_fallback_question(topic, t_cat, q_type, difficulty_level)
             )
 
         return questions[:expected_count]
@@ -330,12 +345,13 @@ def get_question_generator() -> QuestionGenerator:
 
 def generate_question(
     topic: str,
+    topic_category: TopicCategory,
     question_type: QuestionType,
     difficulty_level: DifficultyLevel,
 ) -> GeneratedQuestion:
     """Convenience function for single question generation."""
     generator = get_question_generator()
-    return generator.generate(topic, question_type, difficulty_level)
+    return generator.generate(topic, topic_category, question_type, difficulty_level)
 
 
 def generate_questions(

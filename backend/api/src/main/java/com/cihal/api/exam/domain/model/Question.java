@@ -31,6 +31,10 @@ public class Question {
     private String topic;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TopicCategory topicCategory;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private QuestionType questionType;
 
@@ -39,19 +43,13 @@ public class Question {
     private DifficultyLevel difficultyLevel;
 
     @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "question_follow_ups",
-            joinColumns = @JoinColumn(name = "question_id")
-    )
+    @CollectionTable(name = "question_follow_ups", joinColumns = @JoinColumn(name = "question_id"))
     @Column(name = "follow_up", columnDefinition = "TEXT")
     @Builder.Default
     private List<String> followUpQuestions = new ArrayList<>();
 
     @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "question_key_expressions",
-            joinColumns = @JoinColumn(name = "question_id")
-    )
+    @CollectionTable(name = "question_key_expressions", joinColumns = @JoinColumn(name = "question_id"))
     @Column(name = "expression", columnDefinition = "TEXT")
     @Builder.Default
     private List<String> keyExpressions = new ArrayList<>();

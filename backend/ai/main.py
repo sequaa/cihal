@@ -737,16 +737,18 @@ async def quick_feedback(request: QuickFeedbackRequest):  # noqa: F811
 
 class GenerateQuestionRequest(BaseModel):
     topic: str = Field(..., description="Question topic (e.g., '여행', '음악')")
+    topic_category: str = Field("survey", description="Topic category: survey, unexpected")
     level: str = Field("IH", description="Difficulty level: IM1, IM2, IM3, IH, AL")
     question_type: str = Field(
         "past_experience",
-        description="Question type: self_introduction, description, habit_routine, past_experience, comparison, roleplay, unexpected",
+        description="Question type: self_introduction, description, habit_routine, past_experience, comparison, roleplay",
     )
 
 
 class GeneratedQuestionResponse(BaseModel):
     question_text: str
     question_text_ko: str
+    topic_category: str
     topic: str
     question_type: str
     difficulty_level: str
@@ -763,11 +765,12 @@ async def generate_question(request: GenerateQuestionRequest):
     Uses LLM to create an authentic OPIc-style question based on
     the specified topic, difficulty level, and question type.
     """
-    from app.question import (
+    from app.question.models import (
         DifficultyLevel,
         QuestionType,
-        generate_question as do_generate,
+        TopicCategory,
     )
+    from app.question.generator import generate_question as do_generate
 
     # Validate difficulty level
     try:
@@ -788,10 +791,20 @@ async def generate_question(request: GenerateQuestionRequest):
             detail=f"Invalid question_type: {request.question_type}. Must be one of: {valid_types}",
         )
 
+    # Validate topic category
+    try:
+        t_cat = TopicCategory(request.topic_category)
+    except ValueError:
+        valid_cats = [c.value for c in TopicCategory]
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid topic_category: {request.topic_category}. Must be one of: {valid_cats}",
+        )
+
     manager = get_model_manager()
 
     async with manager.gpu_lock:
-        question = do_generate(request.topic, q_type, level)
+        question = do_generate(request.topic, t_cat, q_type, level)
 
     return GeneratedQuestionResponse(**question.to_dict())
 

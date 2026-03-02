@@ -57,7 +57,7 @@ public class ExamService implements ExamUseCase {
 
         // 2. Add unexpected questions
         List<Question> unexpectedQuestions = questionRepository
-                .findRandomByQuestionTypeAndLevel(QuestionType.UNEXPECTED, level, UNEXPECTED_QUESTION_COUNT);
+                .findRandomByTopicCategoryAndLevel(TopicCategory.UNEXPECTED, level, UNEXPECTED_QUESTION_COUNT);
         selectedQuestions.addAll(unexpectedQuestions);
 
         // 3. Fallback: Generate questions from AI if not enough
@@ -174,14 +174,16 @@ public class ExamService implements ExamUseCase {
     private String mapSportToTopic(SportsType type) {
         return switch (type) {
             case SPORTS_JOGGING, SPORTS_HIKING, SPORTS_SWIMMING, SPORTS_CYCLING,
-                 SPORTS_GYM, SPORTS_YOGA, SPORTS_TEAM -> "운동/헬스";
+                    SPORTS_GYM, SPORTS_YOGA, SPORTS_TEAM ->
+                "운동/헬스";
         };
     }
 
     private String mapTravelToTopic(TravelType type) {
         return switch (type) {
             case TRAVEL_DOMESTIC_VACATION, TRAVEL_OVERSEAS_TRIP,
-                 TRAVEL_BUSINESS_TRIP, TRAVEL_CAMPING -> "여행";
+                    TRAVEL_BUSINESS_TRIP, TRAVEL_CAMPING ->
+                "여행";
         };
     }
 
@@ -204,6 +206,8 @@ public class ExamService implements ExamUseCase {
                 Question question = Question.builder()
                         .questionText(dto.questionText())
                         .questionTextKo(dto.questionTextKo())
+                        .topicCategory(dto.topicCategory() != null ? TopicCategory.fromValue(dto.topicCategory())
+                                : TopicCategory.UNEXPECTED)
                         .topic(dto.topic())
                         .questionType(QuestionType.fromValue(dto.questionType()))
                         .difficultyLevel(level)

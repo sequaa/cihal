@@ -4,6 +4,7 @@ import com.cihal.api.exam.application.port.out.AIServerClient;
 import com.cihal.api.exam.application.port.out.SpeechEvaluationPort;
 import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.QuestionType;
+import com.cihal.api.exam.domain.model.TopicCategory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -25,8 +26,7 @@ public class AIServerClientAdapter implements AIServerClient, SpeechEvaluationPo
 
     public AIServerClientAdapter(
             @Value("${ai.server.url:http://localhost:8000}") String aiServerUrl,
-            @Value("${ai.server.timeout:60}") int timeoutSeconds
-    ) {
+            @Value("${ai.server.timeout:60}") int timeoutSeconds) {
         this.webClient = WebClient.builder()
                 .baseUrl(aiServerUrl)
                 .build();
@@ -35,16 +35,17 @@ public class AIServerClientAdapter implements AIServerClient, SpeechEvaluationPo
     }
 
     @Override
-    public GeneratedQuestionDto generateQuestion(String topic, DifficultyLevel level, QuestionType type) {
-        log.info("Requesting question generation: topic={}, level={}, type={}",
-                topic, level.getValue(), type.getValue());
+    public GeneratedQuestionDto generateQuestion(String topic, TopicCategory category, DifficultyLevel level,
+            QuestionType type) {
+        log.info("Requesting question generation: topic={}, category={}, level={}, type={}",
+                topic, category.getValue(), level.getValue(), type.getValue());
 
         try {
             Map<String, Object> request = Map.of(
                     "topic", topic,
+                    "topic_category", category.getValue(),
                     "difficulty_level", level.getValue(),
-                    "question_type", type.getValue()
-            );
+                    "question_type", type.getValue());
 
             return webClient.post()
                     .uri("/api/v1/questions/generate")
@@ -71,14 +72,14 @@ public class AIServerClientAdapter implements AIServerClient, SpeechEvaluationPo
             Map<String, Object> request = Map.of(
                     "topic", topic,
                     "difficulty_level", level.getValue(),
-                    "count", count
-            );
+                    "count", count);
 
             return webClient.post()
                     .uri("/api/v1/questions/generate/batch")
                     .bodyValue(request)
                     .retrieve()
-                    .bodyToMono(new ParameterizedTypeReference<List<GeneratedQuestionDto>>() {})
+                    .bodyToMono(new ParameterizedTypeReference<List<GeneratedQuestionDto>>() {
+                    })
                     .timeout(timeout.multipliedBy(count))
                     .block();
         } catch (WebClientResponseException e) {
@@ -100,8 +101,7 @@ public class AIServerClientAdapter implements AIServerClient, SpeechEvaluationPo
                     "audio_url", request.audioUrl(),
                     "question_text", request.questionText(),
                     "question_type", request.questionType(),
-                    "difficulty_level", request.difficultyLevel()
-            );
+                    "difficulty_level", request.difficultyLevel());
 
             return webClient.post()
                     .uri("/api/v1/evaluate/audio")
@@ -130,8 +130,7 @@ public class AIServerClientAdapter implements AIServerClient, SpeechEvaluationPo
                     "text_content", request.textContent(),
                     "question_text", request.questionText(),
                     "question_type", request.questionType(),
-                    "difficulty_level", request.difficultyLevel()
-            );
+                    "difficulty_level", request.difficultyLevel());
 
             return webClient.post()
                     .uri("/api/v1/evaluate/text")

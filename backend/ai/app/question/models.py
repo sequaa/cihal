@@ -13,7 +13,13 @@ class QuestionType(str, Enum):
     PAST_EXPERIENCE = "past_experience"  # 과거 경험
     COMPARISON = "comparison"  # 비교
     ROLEPLAY = "roleplay"  # 롤플레이
-    UNEXPECTED = "unexpected"  # 돌발
+
+
+class TopicCategory(str, Enum):
+    """OPIc topic categories."""
+
+    SURVEY = "survey"  # 선택형 주제
+    UNEXPECTED = "unexpected"  # 돌발형 주제
 
 
 class DifficultyLevel(str, Enum):
@@ -32,6 +38,7 @@ class GeneratedQuestion:
 
     question_text: str  # English question
     question_text_ko: str  # Korean translation
+    topic_category: TopicCategory
     topic: str
     question_type: QuestionType
     difficulty_level: DifficultyLevel
@@ -44,6 +51,7 @@ class GeneratedQuestion:
         return {
             "question_text": self.question_text,
             "question_text_ko": self.question_text_ko,
+            "topic_category": self.topic_category.value,
             "topic": self.topic,
             "question_type": self.question_type.value,
             "difficulty_level": self.difficulty_level.value,

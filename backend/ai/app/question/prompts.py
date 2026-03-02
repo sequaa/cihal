@@ -4,9 +4,14 @@ QUESTION_GENERATION_PROMPT = """You are an expert OPIc (Oral Proficiency Intervi
 Generate a single OPIc question based on the given parameters.
 
 ## Parameters
+- Topic Category: {topic_category}
 - Topic: {topic}
 - Question Type: {question_type}
 - Difficulty Level: {difficulty_level}
+
+## Topic Category Guidelines
+- survey: Ask about familiar topics chosen by the user (e.g., hobbies, interests)
+- unexpected: Ask about unusual situations, roleplays for completely random contexts, or hypotheticals (e.g., bank, hospital, weather)
 
 ## Question Type Guidelines
 
@@ -33,10 +38,6 @@ Generate a single OPIc question based on the given parameters.
 ### roleplay
 - Create a realistic scenario requiring problem-solving or communication
 - Include context and a specific situation to respond to
-
-### unexpected
-- Ask about unusual situations or hypothetical scenarios
-- Require creative thinking and opinion expression
 
 ## Difficulty Level Guidelines
 
@@ -70,6 +71,7 @@ Respond in valid JSON format with these exact fields:
 {{
     "question_text": "The question in English",
     "question_text_ko": "한국어로 번역된 질문",
+    "topic_category": "survey or unexpected",
     "follow_up_questions": ["Follow-up question 1", "Follow-up question 2"],
     "sample_answer_outline": "Brief outline: 1) Point 1 2) Point 2 3) Point 3",
     "key_expressions": ["Useful expression 1", "Useful expression 2", "Useful expression 3"]
@@ -95,7 +97,6 @@ Generate {count} diverse OPIc questions based on the given parameters.
 - past_experience: Memorable past experiences
 - comparison: Compare things, places, time periods
 - roleplay: Problem-solving scenarios
-- unexpected: Unusual situations, hypotheticals
 
 ## Difficulty Level: {difficulty_level}
 {level_guidelines}
@@ -106,7 +107,8 @@ Respond in valid JSON format as an array:
     {{
         "question_text": "Question in English",
         "question_text_ko": "한국어 번역",
-        "question_type": "one of: self_introduction, description, habit_routine, past_experience, comparison, roleplay, unexpected",
+        "topic_category": "survey or unexpected",
+        "question_type": "one of: self_introduction, description, habit_routine, past_experience, comparison, roleplay",
         "follow_up_questions": ["Follow-up 1", "Follow-up 2"],
         "sample_answer_outline": "Brief outline",
         "key_expressions": ["Expression 1", "Expression 2", "Expression 3"]

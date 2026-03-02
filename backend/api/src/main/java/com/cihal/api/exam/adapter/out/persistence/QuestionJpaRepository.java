@@ -12,52 +12,63 @@ import java.util.List;
 
 public interface QuestionJpaRepository extends JpaRepository<Question, Long> {
 
-    List<Question> findByTopicAndDifficultyLevel(String topic, DifficultyLevel difficultyLevel);
+        List<Question> findByTopicAndDifficultyLevel(String topic, DifficultyLevel difficultyLevel);
 
-    List<Question> findByTopicAndDifficultyLevelAndQuestionType(
-            String topic, DifficultyLevel difficultyLevel, QuestionType questionType);
+        List<Question> findByTopicAndDifficultyLevelAndQuestionType(
+                        String topic, DifficultyLevel difficultyLevel, QuestionType questionType);
 
-    @Query(value = """
-            SELECT * FROM questions
-            WHERE topic = :topic AND difficulty_level = :level
-            ORDER BY RANDOM()
-            LIMIT :limit
-            """, nativeQuery = true)
-    List<Question> findRandomByTopicAndLevel(
-            @Param("topic") String topic,
-            @Param("level") String level,
-            @Param("limit") int limit);
+        @Query(value = """
+                        SELECT * FROM questions
+                        WHERE topic = :topic AND difficulty_level = :level
+                        ORDER BY RANDOM()
+                        LIMIT :limit
+                        """, nativeQuery = true)
+        List<Question> findRandomByTopicAndLevel(
+                        @Param("topic") String topic,
+                        @Param("level") String level,
+                        @Param("limit") int limit);
 
-    @Query(value = """
-            SELECT * FROM questions
-            WHERE question_type = :type AND difficulty_level = :level
-            ORDER BY RANDOM()
-            LIMIT :limit
-            """, nativeQuery = true)
-    List<Question> findRandomByQuestionTypeAndLevel(
-            @Param("type") String type,
-            @Param("level") String level,
-            @Param("limit") int limit);
+        @Query(value = """
+                        SELECT * FROM questions
+                        WHERE topic_category = :category AND difficulty_level = :level
+                        ORDER BY RANDOM()
+                        LIMIT :limit
+                        """, nativeQuery = true)
+        List<Question> findRandomByTopicCategoryAndLevel(
+                        @Param("category") String category,
+                        @Param("level") String level,
+                        @Param("limit") int limit);
 
-    @Query(value = """
-            SELECT * FROM questions
-            WHERE topic = :topic AND difficulty_level = :level AND used = false
-            ORDER BY RANDOM()
-            LIMIT :limit
-            """, nativeQuery = true)
-    List<Question> findRandomUnusedByTopicAndLevel(
-            @Param("topic") String topic,
-            @Param("level") String level,
-            @Param("limit") int limit);
+        @Query(value = """
+                        SELECT * FROM questions
+                        WHERE question_type = :type AND difficulty_level = :level
+                        ORDER BY RANDOM()
+                        LIMIT :limit
+                        """, nativeQuery = true)
+        List<Question> findRandomByQuestionTypeAndLevel(
+                        @Param("type") String type,
+                        @Param("level") String level,
+                        @Param("limit") int limit);
 
-    int countByTopicAndDifficultyLevel(String topic, DifficultyLevel difficultyLevel);
+        @Query(value = """
+                        SELECT * FROM questions
+                        WHERE topic = :topic AND difficulty_level = :level AND used = false
+                        ORDER BY RANDOM()
+                        LIMIT :limit
+                        """, nativeQuery = true)
+        List<Question> findRandomUnusedByTopicAndLevel(
+                        @Param("topic") String topic,
+                        @Param("level") String level,
+                        @Param("limit") int limit);
 
-    int countByDifficultyLevel(DifficultyLevel difficultyLevel);
+        int countByTopicAndDifficultyLevel(String topic, DifficultyLevel difficultyLevel);
 
-    @Modifying
-    @Query("UPDATE Question q SET q.used = false WHERE q.difficultyLevel = :level")
-    void resetUsageByDifficultyLevel(@Param("level") DifficultyLevel level);
+        int countByDifficultyLevel(DifficultyLevel difficultyLevel);
 
-    @Query("SELECT DISTINCT q.topic FROM Question q")
-    List<String> findDistinctTopics();
+        @Modifying
+        @Query("UPDATE Question q SET q.used = false WHERE q.difficultyLevel = :level")
+        void resetUsageByDifficultyLevel(@Param("level") DifficultyLevel level);
+
+        @Query("SELECT DISTINCT q.topic FROM Question q")
+        List<String> findDistinctTopics();
 }

@@ -4,6 +4,7 @@ import com.cihal.api.exam.application.port.out.QuestionRepository;
 import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.Question;
 import com.cihal.api.exam.domain.model.QuestionType;
+import com.cihal.api.exam.domain.model.TopicCategory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,11 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
     @Override
     public List<Question> findRandomByTopicAndLevel(String topic, DifficultyLevel level, int limit) {
         return jpaRepository.findRandomByTopicAndLevel(topic, level.getValue(), limit);
+    }
+
+    @Override
+    public List<Question> findRandomByTopicCategoryAndLevel(TopicCategory category, DifficultyLevel level, int limit) {
+        return jpaRepository.findRandomByTopicCategoryAndLevel(category.name(), level.getValue(), limit);
     }
 
     @Override
