@@ -11,7 +11,8 @@ from langchain_postgres import PGVector
 
 from app.config import get_settings
 from app.orchestrator import get_model_manager
-from app.rag.embeddings import get_text_splitter
+from app.rag.semantic_chunker import get_semantic_chunker, SemanticChunk
+from app.rag.reranker import conditional_rerank
 from app.processing.processor import ContentType
 
 logger = logging.getLogger(__name__)
@@ -58,13 +59,17 @@ class ChunkMetadata:
     video_id: str
     content_type: ContentType
     chunk_index: int
+    start_index: int | None = None
+    end_index: int | None = None
     start_time: float | None = None
     end_time: float | None = None
     title: str | None = None
     channel: str | None = None
     # Extended metadata for OPIc-specific filtering
+    video_category: str | None = None  # STRATEGY, MOCK_EXAM, etc.
     level: str | None = None  # IM2, IM3, IH, AL
-    topic_type: str | None = None  # 자기소개, 취미, 롤플레이, 돌발
+    topic_category: str | None = None  # SURVEY, UNEXPECTED
+    question_type: str | None = None  # ROLEPLAY, PAST_EXPERIENCE, etc.
     skill: list[str] | None = None  # 발음, 억양, 템플릿 등
     instructor: str | None = None  # 강사명
 
@@ -76,8 +81,10 @@ def add_content(
     title: str | None = None,
     channel: str | None = None,
     start_time: float | None = None,
+    video_category: str | None = None,
     level: str | None = None,
-    topic_type: str | None = None,
+    topic_category: str | None = None,
+    question_type: str | None = None,
     skill: list[str] | None = None,
     instructor: str | None = None,
 ) -> int:
@@ -91,8 +98,10 @@ def add_content(
         title: Video title
         channel: Channel name
         start_time: Start time for time-segmented content
+        video_category: Category (e.g., STRATEGY, MOCK_EXAM)
         level: OPIc level (IM2, IM3, IH, AL)
-        topic_type: Topic type (자기소개, 취미, 롤플레이, 돌발)
+        topic_category: Topic category (SURVEY, UNEXPECTED)
+        question_type: Question type (ROLEPLAY, PAST_EXPERIENCE, etc)
         skill: Skills covered (발음, 억양, 템플릿 등)
         instructor: Instructor name
 
@@ -100,9 +109,9 @@ def add_content(
         Number of chunks added
     """
     vector_store = get_vector_store()
-    splitter = get_text_splitter()
+    chunker = get_semantic_chunker()
 
-    chunks = splitter.split_text(text)
+    chunks: list[SemanticChunk] = chunker.chunk_text(text)
     documents = []
 
     for i, chunk in enumerate(chunks):
@@ -110,22 +119,28 @@ def add_content(
             "video_id": video_id,
             "content_type": content_type.value,
             "chunk_index": i,
+            "start_index": chunk.start_index,
+            "end_index": chunk.end_index,
             "title": title,
             "channel": channel,
         }
 
         if start_time is not None:
             metadata["start_time"] = start_time
+        if video_category is not None:
+            metadata["video_category"] = video_category
         if level is not None:
             metadata["level"] = level
-        if topic_type is not None:
-            metadata["topic_type"] = topic_type
+        if topic_category is not None:
+            metadata["topic_category"] = topic_category
+        if question_type is not None:
+            metadata["question_type"] = question_type
         if skill is not None:
             metadata["skill"] = skill
         if instructor is not None:
             metadata["instructor"] = instructor
 
-        doc = Document(page_content=chunk, metadata=metadata)
+        doc = Document(page_content=chunk.content, metadata=metadata)
         documents.append(doc)
 
     if documents:
@@ -188,6 +203,33 @@ def search_simple(
     """Search and return documents only (no scores)."""
     results = search(query, k, content_type)
     return [doc for doc, _ in results]
+
+
+def search_reranked(
+    query: str,
+    k: int = 5,
+    fetch_k: int = 15,
+    content_type: ContentType | None = None,
+    video_id: str | None = None,
+) -> list[Document]:
+    """
+    Search and conditionally rerank for better accuracy.
+    First fetches more documents (fetch_k), then reranks to top k.
+    """
+    initial_results = search(query, fetch_k, content_type, video_id)
+    
+    if not initial_results:
+        return []
+        
+    documents = [doc for doc, _ in initial_results]
+    scores = [score for _, score in initial_results]
+    
+    return conditional_rerank(
+        query=query,
+        documents=documents,
+        scores=scores,
+        top_k=k
+    )
 
 
 def delete_video_content(video_id: str) -> None:

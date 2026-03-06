@@ -9,7 +9,7 @@ from app.rag.state import EvaluationState
 from app.rag.document_grader import get_document_grader
 from app.rag.query_transformer import get_query_transformer
 from app.rag.hybrid_retriever import get_hybrid_retriever
-from app.rag.vector_store import search_simple
+from app.rag.vector_store import search_reranked
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +32,9 @@ def retrieve_node(state: EvaluationState) -> EvaluationState:
 
     logger.info(f"Retrieving documents for query: {query[:50]}...")
 
-    # Use simple search (dense only) for speed
+    # Use reranked search for better precision (fetches 15, reranks to top 5)
     # Hybrid search can be used if BM25 index is built
-    documents = search_simple(query, k=5)
+    documents = search_reranked(query, k=5, fetch_k=15)
 
     logger.info(f"Retrieved {len(documents)} documents")
 
