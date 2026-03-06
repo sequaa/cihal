@@ -3,7 +3,9 @@
 import json
 import logging
 import re
-from dataclasses import dataclass
+from enum import Enum
+
+from pydantic import BaseModel, Field
 from enum import Enum
 
 from app.config import get_settings
@@ -19,50 +21,82 @@ class ContentType(str, Enum):
     PROCESSED = "processed"
 
 
-@dataclass
-class ProcessedContent:
+class VideoCategory(str, Enum):
+    """Category of the OPIc video content."""
+
+    STRATEGY = "STRATEGY"
+    MOCK_EXAM = "MOCK_EXAM"
+    MODEL_ANSWER = "MODEL_ANSWER"
+    SCORING_CRITERIA = "SCORING_CRITERIA"
+    GENERAL = "GENERAL"
+
+
+class ProcessedContent(BaseModel):
     """Result of content processing."""
 
     original_text: str
     processed_text: str
-    summary: str | None
-    key_points: list[str]
-    vocabulary: list[dict]  # [{"term": "...", "explanation": "..."}]
+    summary: str | None = None
+    key_points: list[str] = Field(default_factory=list)
+    vocabulary: list[dict] = Field(default_factory=list)
+    
+    # New metadata fields
+    video_category: VideoCategory = Field(default=VideoCategory.GENERAL)
+    target_level: str | None = Field(default=None, description="e.g., IM2, IH, AL")
+    topic_category: str | None = Field(default=None, description="SURVEY or UNEXPECTED")
+    question_type: str | None = Field(default=None, description="e.g., ROLEPLAY, PAST_EXPERIENCE, HABIT_ROUTINE, DESCRIPTION, COMPARISON")
+    tags: list[str] = Field(default_factory=list)
 
 
 OPIC_PROCESSING_PROMPT = """You are an expert OPIc (Oral Proficiency Interview - Computer) tutor.
-Analyze this YouTube transcript about OPIc preparation and restructure it for effective learning.
+Analyze this YouTube transcript about OPIc preparation and extract structured metadata along with restructured content.
 
 ## Input Transcript:
 {text}
 
-## Task:
-Restructure this content into a well-organized learning material.
+## Classification Taxonomy (STRICT):
+You MUST classify the `video_category` into EXACTLY ONE of these values:
+- "STRATEGY": General tips, study methods, high-score strategies.
+- "MOCK_EXAM": Practice tests, listening to questions.
+- "MODEL_ANSWER": Example scripts, templates, model responses.
+- "SCORING_CRITERIA": Explanation of OPIc grading rubric and levels.
+- "GENERAL": Vlogs or general English study not fitting the above.
 
-## Output Format (respond in this exact JSON structure, no other text):
+## Task:
+1. Identify the video_category based on the taxonomy.
+2. Identify the target OPIc level (e.g., AL, IH, IM3, IM2) if mentioned.
+3. Identify the `topic_category` (must be SURVEY or UNEXPECTED) if mentioned.
+4. Identify the `question_type` (e.g., ROLEPLAY, PAST_EXPERIENCE, HABIT_ROUTINE, DESCRIPTION, COMPARISON) if mentioned.
+5. Extract 3-5 relevant functional tags (e.g., ["발음", "콤보질문", "자기소개"]).
+6. Restructure the main content for effective learning.
+
+## Output Format:
+Respond ONLY with a valid JSON object matching this exact structure:
 
 {{
+  "video_category": "STRATEGY",
+  "target_level": "IH",
+  "topic_category": "SURVEY",
+  "question_type": "PAST_EXPERIENCE",
+  "tags": ["경험", "유창성"],
   "summary": "2-3 sentence summary of the main topic",
-  "processed_text": "The full content restructured with clear sections, proper formatting, and improved readability. Keep all important details but organize them logically.",
-  "key_points": [
-    "Key point 1",
-    "Key point 2",
-    "Key point 3"
-  ],
+  "processed_text": "The full restructured content with clear sections and improved readability.",
+  "key_points": ["Key point 1", "Key point 2"],
   "vocabulary": [
-    {{"term": "useful phrase or expression", "explanation": "when and how to use it"}},
-    {{"term": "another phrase", "explanation": "explanation"}}
+    {{"term": "useful phrase", "explanation": "when and how to use it"}}
   ]
 }}
 
-## Guidelines:
-1. Keep the content in the original language (English for OPIc content)
-2. Identify and highlight useful expressions for OPIc responses
-3. Extract practical tips and strategies
-4. Organize content by topic/theme if the transcript covers multiple areas
-5. Remove filler words, repetitions, and off-topic tangents
-6. Preserve example sentences and model answers exactly as given
-7. IMPORTANT: Output ONLY valid JSON, no markdown code blocks or explanations"""
+## Example Scenarios (Few-shot):
+- If transcript says: "오늘 오픽 은행 롤플레이 완벽 대비 템플릿 알려드립니다..."
+  -> "video_category": "MODEL_ANSWER", "topic_category": "UNEXPECTED", "question_type": "ROLEPLAY"
+- If transcript says: "IH와 AL의 가장 큰 차이점은 퍼즈(Pause)입니다..."
+  -> "video_category": "SCORING_CRITERIA", "target_level": "AL"
+
+## Additional Guidelines:
+1. Preserve example sentences exactly.
+2. Remove filler words.
+3. Output MUST be purely JSON without Markdown code formatting (` ``` ` tags)."""
 
 
 def extract_json(text: str) -> dict:
@@ -138,12 +172,24 @@ def process_content(
 
             data = extract_json(response)
 
+            # Safely parse the enum category
+            cat_str = data.get("video_category", "GENERAL")
+            try:
+                category = VideoCategory(cat_str)
+            except ValueError:
+                category = VideoCategory.GENERAL
+
             return ProcessedContent(
                 original_text=text,
                 processed_text=data.get("processed_text", text),
                 summary=data.get("summary"),
                 key_points=data.get("key_points", []),
                 vocabulary=data.get("vocabulary", []),
+                video_category=category,
+                target_level=data.get("target_level"),
+                topic_category=data.get("topic_category"),
+                question_type=data.get("question_type"),
+                tags=data.get("tags", []),
             )
 
         except (json.JSONDecodeError, ValueError) as e:
