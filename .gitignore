@@ -75,3 +75,6 @@ docs/
 .agent/
 .obsidian/
 .claude/
+
+# Design assets
+apps/design/
