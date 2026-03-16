@@ -66,26 +66,31 @@ You MUST classify the `video_category` into EXACTLY ONE of these values:
 1. Identify the video_category based on the taxonomy.
 2. Identify the target OPIc level (e.g., AL, IH, IM3, IM2) if mentioned.
 3. Identify the `topic_category` (must be SURVEY or UNEXPECTED) if mentioned.
-4. Identify the `question_type` (e.g., ROLEPLAY, PAST_EXPERIENCE, HABIT_ROUTINE, DESCRIPTION, COMPARISON) if mentioned.
-5. Extract 3-5 relevant functional tags (e.g., ["발음", "콤보질문", "자기소개"]).
-6. Restructure the main content for effective learning.
+4. Determine the correct `question_type` (PAST_EXPERIENCE, ROLEPLAY, HABIT, DESCRIPTION, COMPARISON)
+- Identify relevant `tags` (e.g., "발음", "억양", "유창성", "문법", "콤보질문")
+- Assign a `target_level` (IM2, IM3, IH, AL)
 
-## Output Format:
-Respond ONLY with a valid JSON object matching this exact structure:
+### STRICTRULE: OUTPUT FORMAT
+- Your output MUST BE ONLY VALID JSON.
+- DO NOT include any conversational text, thinking process, or intro/outro sentences like "Here is the analysis..." or "Okay, let's analyze...".
+- DO NOT use markdown code blocks (e.g., ```json). Just the raw JSON object.
+- If you fail to follow these rules, the system will crash. OUTPUT JSON ONLY.
 
-{{
-  "video_category": "STRATEGY",
-  "target_level": "IH",
-  "topic_category": "SURVEY",
-  "question_type": "PAST_EXPERIENCE",
-  "tags": ["경험", "유창성"],
+### Target JSON Structure:
+```json
+{
   "summary": "2-3 sentence summary of the main topic",
-  "processed_text": "The full restructured content with clear sections and improved readability.",
+  "processed_text": "The full restructured content with clear sections...",
   "key_points": ["Key point 1", "Key point 2"],
-  "vocabulary": [
-    {{"term": "useful phrase", "explanation": "when and how to use it"}}
-  ]
-}}
+  "vocabulary": [{"term": "phrase", "explanation": "desc"}],
+  "video_category": "STRATEGY",
+  "topic_category": "SURVEY",
+  "target_level": "IH",
+  "question_type": "PAST_EXPERIENCE",
+  "tags": ["발음", "유창성"],
+  "instructor": "Teacher Name"
+}
+```
 
 ## Example Scenarios (Few-shot):
 - If transcript says: "오늘 오픽 은행 롤플레이 완벽 대비 템플릿 알려드립니다..."
@@ -108,7 +113,7 @@ def extract_json(text: str) -> dict:
 
     # Try direct parsing first
     try:
-        return json.loads(text.strip())
+        return json.loads(text.strip(), strict=False)
     except json.JSONDecodeError:
         pass
 
@@ -117,15 +122,18 @@ def extract_json(text: str) -> dict:
         match = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
         if match:
             try:
-                return json.loads(match.group(1).strip())
+                return json.loads(match.group(1).strip(), strict=False)
             except json.JSONDecodeError:
                 pass
 
-    # Try to find JSON object
-    match = re.search(r"\{[\s\S]*\}", text)
-    if match:
+    # Try to find JSON object (non-greedy to avoid capturing trailing text)
+    # The regex matches the first '{' and the last '}' logically by stepping backward,
+    # but a simple approach for LLM output is to find everything from first { to last }.
+    start_idx = text.find('{')
+    end_idx = text.rfind('}')
+    if start_idx != -1 and end_idx != -1 and start_idx < end_idx:
         try:
-            return json.loads(match.group())
+            return json.loads(text[start_idx:end_idx+1], strict=False)
         except json.JSONDecodeError:
             pass
 
@@ -193,7 +201,7 @@ def process_content(
             )
 
         except (json.JSONDecodeError, ValueError) as e:
-            logger.warning(f"JSON parse attempt {attempt + 1} failed: {e}")
+            logger.warning(f"JSON parse attempt {attempt + 1} failed: {e}. Raw response: {response[:500]}...")
             if attempt < max_retries - 1:
                 continue
             logger.error("All JSON parse attempts failed")

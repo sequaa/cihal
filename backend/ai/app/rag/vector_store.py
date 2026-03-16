@@ -239,3 +239,26 @@ def delete_video_content(video_id: str) -> None:
         f"Consider using direct SQL: DELETE FROM langchain_pg_embedding "
         f"WHERE cmetadata->>'video_id' = '{video_id}'"
     )
+
+
+def get_video_raw_text(video_id: str) -> str | None:
+    """
+    Retrieve original raw transcript text from vector store for re-analysis.
+    Used for short-circuiting download/STT.
+    """
+    results = search(
+        query="",  # Empty query with filter
+        k=100,  # Grab all potential chunks
+        content_type=ContentType.RAW,
+        video_id=video_id,
+    )
+
+    if not results:
+        return None
+
+    # Sort by chunk_index to maintain order
+    docs = [doc for doc, _ in results]
+    docs.sort(key=lambda x: x.metadata.get("chunk_index", 0))
+
+    return " ".join([doc.page_content for doc in docs])
+
