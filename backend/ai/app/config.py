@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     # MLX LLM (Qwen3-14B)
     llm_model: str = "mlx-community/Qwen3-14B-4bit"
     llm_temperature: float = 0.3
-    llm_max_tokens: int = 2048
+    llm_max_tokens: int = 4096
 
     # MLX Whisper (STT)
     whisper_model: str = "large-v3-turbo"

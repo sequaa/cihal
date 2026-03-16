@@ -136,6 +136,9 @@ def download_audio(
             )
 
     except Exception as e:
+        error_msg = str(e).lower()
+        if "members" in error_msg or "vip" in error_msg or "membership" in error_msg:
+            raise  # Let upstream (extractor.py) handle as MembershipRestrictedError
         logger.error(f"Failed to download audio for {video_id}: {e}")
         return None
 

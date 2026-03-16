@@ -19,6 +19,8 @@ class IngestionStatus(str, Enum):
     PROCESSING = "processing"
     EMBEDDING = "embedding"
     COMPLETED = "completed"
+    PARTIAL = "partial"  # raw only: STT succeeded but LLM metadata extraction failed
+    SKIPPED = "skipped"  # permanently inaccessible (e.g., membership-only videos)
     FAILED = "failed"
 
 
@@ -34,6 +36,9 @@ class IngestionResult:
     error: str | None = None
     title: str | None = None
     channel: str | None = None
+    target_level: str | None = None
+    topic_category: str | None = None
+    question_type: str | None = None
 
 
 from typing import Callable
@@ -139,15 +144,24 @@ def ingest_video(
             result.processed_chunks = processed_chunks
 
             logger.info(f"[{video_id}] Added {processed_chunks} processed chunks")
+            
+            # Additional update: Extract specific metadata to fields
+            result.target_level = processed.target_level
+            result.topic_category = processed.topic_category
+            result.question_type = processed.question_type
+            
+            # Fully completed (raw + processed)
+            report_progress(100, "completed")
+            result.status = IngestionStatus.COMPLETED
         else:
-            logger.warning(f"[{video_id}] Processing failed, raw content only")
-
-    report_progress(100, "completed")
-    result.status = IngestionStatus.COMPLETED
-    logger.info(
-        f"[{video_id}] Ingestion completed: "
-        f"{result.raw_chunks} raw + {result.processed_chunks} processed chunks"
-    )
+            # LLM processing failed - mark as PARTIAL so it can be retried later
+            logger.warning(f"[{video_id}] Processing failed, raw content only → marking as PARTIAL")
+            report_progress(100, "partial")
+            result.status = IngestionStatus.PARTIAL
+    else:
+        # process_content_flag=False: raw only is intentional → mark as COMPLETED
+        report_progress(100, "completed")
+        result.status = IngestionStatus.COMPLETED
 
     return result
 

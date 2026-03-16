@@ -31,7 +31,7 @@ public class QuestionBatchService {
     @Value("${exam.question.min-per-topic:10}")
     private int minQuestionsPerTopic;
 
-    @Scheduled(cron = "${exam.question.generation.cron:0 0 3 * * ?}")
+    // @Scheduled(cron = "${exam.question.generation.cron:0 0 3 * * ?}")
     public void scheduleQuestionGeneration() {
         log.info("Starting scheduled question generation check...");
 

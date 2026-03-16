@@ -85,7 +85,7 @@ class ModelManager:
         try:
             import mlx.core as mx
 
-            mx.metal.clear_cache()
+            mx.clear_cache()
             logger.debug("Metal cache cleared")
         except (ImportError, AttributeError):
             pass

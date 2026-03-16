@@ -22,6 +22,11 @@ from app.youtube.stt import transcribe_with_timestamps, STTResult
 logger = logging.getLogger(__name__)
 
 
+class MembershipRestrictedError(Exception):
+    """Raised when a video is membership-restricted and cannot be accessed."""
+    pass
+
+
 class ExtractionMethod(str, Enum):
     """Method used to extract content from video."""
 
@@ -127,6 +132,10 @@ def extract_content(
             cleanup_audio(download_result.audio_path)
 
     except Exception as e:
+        error_msg = str(e).lower()
+        # Propagate membership-restricted errors so upstream can mark as SKIPPED
+        if "members" in error_msg or "vip" in error_msg or "membership" in error_msg:
+            raise MembershipRestrictedError(str(e)) from e
         logger.error(f"Failed to extract content from {url_or_id}: {e}")
         return None
 

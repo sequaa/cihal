@@ -37,6 +37,7 @@ async def lifespan(app: FastAPI):
         consume_evaluation_queue,
         consume_question_queue,
         consume_indexing_queue,
+        consume_channel_queue,
         close_redis,
     )
 
@@ -46,12 +47,13 @@ async def lifespan(app: FastAPI):
 
     # Start background tasks
     tasks = [
-        asyncio.create_task(idle_check_task()),
+        # asyncio.create_task(idle_check_task()),
         asyncio.create_task(consume_evaluation_queue()),
         asyncio.create_task(consume_question_queue()),
         asyncio.create_task(consume_indexing_queue()),
+        asyncio.create_task(consume_channel_queue()),
     ]
-    logger.info("Background tasks started: idle checker, evaluation/question/indexing queue consumers")
+    logger.info("Background tasks started: idle checker, evaluation/question/indexing/channel queue consumers")
 
     yield
 
