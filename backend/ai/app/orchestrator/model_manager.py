@@ -39,6 +39,82 @@ class MemoryStats:
         return self.process_gb > settings.memory_threshold_gb
 
 
+import contextvars
+import uuid
+
+# Global context variable for lock ownership
+_lock_owner_cv = contextvars.ContextVar("_lock_owner_cv", default=None)
+
+
+class AsyncRLock:
+    """
+    Reentrant Async Lock using contextvars.
+    
+    Allows the same execution context (including child tasks) 
+    to acquire the lock multiple times without deadlocking.
+    """
+    def __init__(self):
+        self._lock = asyncio.Lock()
+        self._owner_token: str | None = None
+        self._count = 0
+
+    async def acquire(self) -> bool:
+        curr_task = asyncio.current_task()
+        task_info = f"{curr_task.get_name() if curr_task else 'None'}({id(curr_task)})"
+        
+        # Check if this context (or child tasks) already holds the lock
+        current_token = _lock_owner_cv.get()
+        if current_token is not None and self._owner_token == current_token:
+            self._count += 1
+            logger.debug(f"[AsyncRLock] Context reentrant acquire: task={task_info}, token={current_token[:6]}, count={self._count}")
+            return True
+        
+        # If not, we must wait
+        if self._lock.locked():
+            logger.info(f"[AsyncRLock] Waiting for lock: task={task_info}, owner_token={str(self._owner_token)[:6]}")
+            
+        await self._lock.acquire()
+        
+        # Success! Create a new token for this ownership chain
+        new_token = str(uuid.uuid4())
+        self._owner_token = new_token
+        _lock_owner_cv.set(new_token)
+        self._count = 1
+        logger.debug(f"[AsyncRLock] New ownership chain: task={task_info}, token={new_token[:6]}")
+        return True
+
+    def release(self):
+        curr_task = asyncio.current_task()
+        task_info = f"{curr_task.get_name() if curr_task else 'None'}({id(curr_task)})"
+        
+        current_token = _lock_owner_cv.get()
+        if current_token is None or self._owner_token != current_token:
+            owner_token_str = str(self._owner_token)[:6] if self._owner_token else "None"
+            context_token_str = str(current_token)[:6] if current_token else "None"
+            logger.error(f"[AsyncRLock] Release error: task={task_info}, ctx_token={context_token_str}, owner_token={owner_token_str}")
+            # Fallback to normal release if forced, but usually this is an error
+            raise RuntimeError("Cannot release a lock not owned by this context")
+        
+        self._count -= 1
+        if self._count == 0:
+            self._owner_token = None
+            _lock_owner_cv.set(None)
+            self._lock.release()
+            logger.debug(f"[AsyncRLock] Final release: task={task_info}")
+        else:
+            logger.debug(f"[AsyncRLock] Partial release: task={task_info}, count={self._count}")
+
+    async def __aenter__(self):
+        await self.acquire()
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        self.release()
+
+    def locked(self) -> bool:
+        return self._lock.locked()
+
+
 class ModelManager:
     """
     Manages AI model lifecycle with GPU resource locking.
@@ -53,14 +129,14 @@ class ModelManager:
         self._embed_model = None
         self._whisper_loaded = False
 
-        self._gpu_lock = asyncio.Lock()
+        self._gpu_lock = AsyncRLock()
         self._last_activity = time.time()
 
         self._settings = get_settings()
         logger.info("ModelManager initialized")
 
     @property
-    def gpu_lock(self) -> asyncio.Lock:
+    def gpu_lock(self) -> AsyncRLock:
         """Get the GPU lock for external use."""
         return self._gpu_lock
 
@@ -95,7 +171,7 @@ class ModelManager:
         gc.collect()
         self._clear_metal_cache()
 
-    # ==================== LLM (Qwen3-14B) ====================
+    # ==================== LLM (Qwen3.5-9B) ====================
 
     def load_llm(self) -> tuple[Any, Any]:
         """
@@ -146,31 +222,39 @@ class ModelManager:
         prompt: str,
         max_tokens: int | None = None,
         temperature: float | None = None,
+        system_prompt: str | None = None,
     ) -> str:
         """
         Generate text using LLM.
-
-        Args:
-            prompt: Input prompt
-            max_tokens: Maximum tokens to generate
-            temperature: Sampling temperature
-
-        Returns:
-            Generated text
         """
         model, tokenizer = self.load_llm()
 
         from mlx_lm import generate
         from mlx_lm.sample_utils import make_sampler
 
-        temp = temperature or self._settings.llm_temperature
+        # Use Chat Template for Instruct models if possible
+        if hasattr(tokenizer, "apply_chat_template"):
+            messages = []
+            if system_prompt:
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": prompt})
+            
+            # Use specific markers for Qwen to encourage immediate JSON and discourage yapping
+            formatted_prompt = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+        else:
+            formatted_prompt = prompt
+
+        temp = temperature if temperature is not None else self._settings.llm_temperature
+        # Temperature 0.0 for maximum consistency in extraction tasks
         sampler = make_sampler(temp=temp)
 
         self._touch()
         return generate(
             model,
             tokenizer,
-            prompt=prompt,
+            prompt=formatted_prompt,
             max_tokens=max_tokens or self._settings.llm_max_tokens,
             sampler=sampler,
         )
@@ -179,6 +263,15 @@ class ModelManager:
     def llm_loaded(self) -> bool:
         """Check if LLM is loaded."""
         return self._llm_model is not None
+
+    def get_outlines_model(self) -> Any:
+        """
+        Get outlines wrapper for the MLX model.
+        """
+        model, tokenizer = self.load_llm()
+        
+        import outlines
+        return outlines.models.from_mlxlm(model, tokenizer)
 
     # ==================== Whisper (STT) ====================
 
