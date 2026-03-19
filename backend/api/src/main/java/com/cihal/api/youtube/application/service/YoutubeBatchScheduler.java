@@ -23,12 +23,12 @@ public class YoutubeBatchScheduler {
 
     // 매일 새벽 3시에 실행 (예시: "0 0 3 * * *")
     // 현재 테스트를 위해 매 5분(300,000ms)마다 실행되도록 지정 (FixedRate 혹은 Cron으로 환경변수화 권장)
-    @Scheduled(fixedRate = 300000)
+    @Scheduled(fixedRate = 60000)
     public void publishActiveChannelsToScrapingQueue() {
         log.info("Starting YoutubeBatchScheduler: Publishing active channels to scraping queue.");
-        
+
         List<YoutubeChannelDto> activeChannels = channelService.getActiveChannels();
-        
+
         if (activeChannels.isEmpty()) {
             log.info("No active channels found to process.");
             return;
@@ -47,7 +47,8 @@ public class YoutubeBatchScheduler {
                 log.error("Failed to publish channel (ID: {}) to queue", channel.getChannelId(), e);
             }
         }
-        
-        log.info("YoutubeBatchScheduler finished. Published {} channels out of {}", publishedCount, activeChannels.size());
+
+        log.info("YoutubeBatchScheduler finished. Published {} channels out of {}", publishedCount,
+                activeChannels.size());
     }
 }

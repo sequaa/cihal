@@ -121,7 +121,7 @@ async def _handle_indexing_job(r: aioredis.Redis, job_id: str, youtube_url: str,
         }
 
         async with manager.gpu_lock:
-            final_state = await asyncio.to_thread(graph.invoke, initial_state)
+            final_state = await graph.ainvoke(initial_state)
 
         status = final_state.get("final_status", FAILED)
 
@@ -141,6 +141,7 @@ async def _handle_indexing_job(r: aioredis.Redis, job_id: str, youtube_url: str,
     except Exception as e:
         reporter.fail(str(e))
         logger.exception(f"Indexing job {job_id} failed with exception: {e}")
+        error_to_save = e # Store exception for finally block
     finally:
         manager.unload_whisper()
 
@@ -149,32 +150,39 @@ async def _handle_indexing_job(r: aioredis.Redis, job_id: str, youtube_url: str,
             from app.db.video_db import update_video_metadata, update_channel_sync_time
 
             status = final_state.get("final_status", FAILED)
-            metadata = final_state.get("extracted_metadata") or {}
 
             # 1. Update individual Video Metadata
             try:
-                loop = asyncio.get_event_loop()
-                loop.create_task(
-                    update_video_metadata(
-                        video_id=job_id,
-                        status=status,
-                        title=final_state.get("video_title"),
-                        video_category=final_state.get("video_category"),
-                        topic_category=final_state.get("topic_category"),
-                        target_level=final_state.get("target_level"),
-                        question_type=final_state.get("question_type"),
-                        tags=",".join(final_state.get("video_tags", [])) if isinstance(final_state.get("video_tags"), list) else None,
-                        instructor=final_state.get("instructor"),
-                        error_message=final_state.get("error_message"),
-                    )
+                await update_video_metadata(
+                    video_id=job_id,
+                    status=status,
+                    title=final_state.get("video_title"),
+                    video_category=final_state.get("video_category"),
+                    topic_category=final_state.get("topic_category"),
+                    target_level=final_state.get("target_level"),
+                    question_type=final_state.get("question_type"),
+                    tags=final_state.get("video_tags"),
+                    instructor=final_state.get("instructor"),
+                    error_message=final_state.get("error_message"),
                 )
 
                 # 2. Update Channel last_sync_time if completely successful
                 if status == COMPLETED and channel_id_pk:
-                    loop.create_task(update_channel_sync_time(channel_id_pk))
+                    await update_channel_sync_time(channel_id_pk)
 
             except Exception as e:
                 logger.error(f"Failed to update RDB metadata for {job_id}: {e}")
+        else:
+            # Case where final_state is None due to exception before/during ainvoke
+            from app.db.video_db import update_video_metadata
+            try:
+                await update_video_metadata(
+                    video_id=job_id,
+                    status=FAILED,
+                    error_message=f"Pipeline crashed abruptly: {str(error_to_save) if 'error_to_save' in locals() else 'Unknown exception'}"
+                )
+            except Exception as e:
+                logger.error(f"Failed to mark crashed job {job_id} as FAILED: {e}")
 
 
 # ============ Question Queue Consumer ============
