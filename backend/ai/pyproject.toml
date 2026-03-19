@@ -10,7 +10,8 @@ dependencies = [
     "pydantic>=2.6.0",
     "pydantic-settings>=2.0.0",
     # MLX (Apple Silicon Native)
-    "mlx-lm>=0.24.0",
+    "mlx-lm>=0.31.1",
+    "mlx-vlm>=0.3.9",
     "mlx-whisper>=0.1.0",
     # Embeddings
     "sentence-transformers>=2.2.0",
@@ -43,6 +44,8 @@ dependencies = [
     "praat-parselmouth>=0.4.0",
     "requests>=2.32.5",
     "pybalt>=2025.7.1",
+    "mlx-vlm>=0.3.9",
+    "outlines>=1.2.12",
 ]
 
 [build-system]
@@ -54,6 +57,12 @@ packages = ["app"]
 
 [tool.uv.sources]
 yt-dlp = { git = "https://github.com/yt-dlp/yt-dlp.git", rev = "master" }
+
+[tool.uv.workspace]
+members = [
+    "latest",
+    "latest",
+]
 
 [dependency-groups]
 dev = [

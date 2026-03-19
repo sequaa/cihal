@@ -54,6 +54,9 @@ def get_video_metadata(video_id: str) -> VideoMetadata | None:
                 upload_date=info.get("upload_date"),
             )
     except Exception as e:
+        error_msg = str(e).lower()
+        if "members" in error_msg or "vip" in error_msg or "membership" in error_msg:
+            raise
         logger.error(f"Failed to get metadata for {video_id}: {e}")
         return None
 

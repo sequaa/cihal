@@ -22,10 +22,11 @@ class Settings(BaseSettings):
     # Temp directories
     temp_video_dir: str = "/tmp/youtube_videos"
 
-    # MLX LLM (Qwen3-14B)
-    llm_model: str = "mlx-community/Qwen3-14B-4bit"
+    # MLX LLM (Qwen3.5-9B)
+    llm_model: str = "mlx-community/Qwen3.5-9B-MLX-4bit"
     llm_temperature: float = 0.3
-    llm_max_tokens: int = 4096
+    llm_max_tokens: int = 8192  # Increased for longer responses
+    llm_context_window: int = 32768  # Soft limit for RAG context (Native 262K)
 
     # MLX Whisper (STT)
     whisper_model: str = "large-v3-turbo"
