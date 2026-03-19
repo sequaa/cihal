@@ -13,6 +13,7 @@ import java.util.Set;
 public class SurveyCommand {
     private final JobType jobType;
     private final boolean student;
+    private final RecentLectureType recentLectureType;
     private final LivingType livingType;
     private final Set<LeisureType> leisureActivities;
     private final Set<HobbyType> hobbies;
@@ -24,6 +25,7 @@ public class SurveyCommand {
                 .user(user)
                 .jobType(jobType)
                 .student(student)
+                .recentLectureType(recentLectureType)
                 .livingType(livingType)
                 .leisureActivities(leisureActivities)
                 .hobbies(hobbies)

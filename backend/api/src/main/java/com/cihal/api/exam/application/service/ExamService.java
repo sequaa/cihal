@@ -152,39 +152,35 @@ public class ExamService implements ExamUseCase {
     private String mapLeisureToTopic(LeisureType type) {
         return switch (type) {
             case LEISURE_MOVIE -> "영화";
-            case LEISURE_CLUB, LEISURE_CONCERT -> "음악";
-            case LEISURE_PARK, LEISURE_BEACH, LEISURE_OUTDOOR -> "공원";
-            case LEISURE_CAFE -> "카페/레스토랑";
+            case LEISURE_CLUB, LEISURE_BAR, LEISURE_CAFE -> "카페/레스토랑";
+            case LEISURE_CONCERT, LEISURE_PERFORMANCE -> "음악";
+            case LEISURE_PARK -> "공원";
             case LEISURE_SHOPPING -> "쇼핑";
             case LEISURE_SPORTS_WATCHING -> "운동/헬스";
+            case LEISURE_GAMING -> "기술/인터넷";
+            case LEISURE_SNS, LEISURE_TEXTING -> "기술/인터넷";
+            default -> "여가/취미";
         };
     }
 
     private String mapHobbyToTopic(HobbyType type) {
         return switch (type) {
-            case HOBBY_MUSIC -> "음악";
-            case HOBBY_READING -> "독서";
+            case HOBBY_MUSIC_LISTENING, HOBBY_INSTRUMENT, HOBBY_SINGING -> "음악";
+            case HOBBY_READING, HOBBY_READING_TO_KIDS, HOBBY_NEWSPAPER, HOBBY_TRAVEL_BLOGS -> "독서";
             case HOBBY_COOKING -> "요리";
-            case HOBBY_GAMING -> "기술/인터넷";
-            case HOBBY_GARDENING -> "집/주거";
-            case HOBBY_PHOTOGRAPHY, HOBBY_CRAFTS -> "취미";
+            default -> "여가/취미";
         };
     }
 
     private String mapSportToTopic(SportsType type) {
-        return switch (type) {
-            case SPORTS_JOGGING, SPORTS_HIKING, SPORTS_SWIMMING, SPORTS_CYCLING,
-                    SPORTS_GYM, SPORTS_YOGA, SPORTS_TEAM ->
-                "운동/헬스";
-        };
+        if (type == SportsType.SPORTS_NONE) {
+            return "건강";
+        }
+        return "운동/헬스";
     }
 
     private String mapTravelToTopic(TravelType type) {
-        return switch (type) {
-            case TRAVEL_DOMESTIC_VACATION, TRAVEL_OVERSEAS_TRIP,
-                    TRAVEL_BUSINESS_TRIP, TRAVEL_CAMPING ->
-                "여행";
-        };
+        return "여행";
     }
 
     private String mapJobToTopic(JobType type) {
