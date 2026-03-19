@@ -24,12 +24,12 @@ class BGEEmbeddings(Embeddings):
     """LangChain-compatible embeddings wrapper for BGE-M3."""
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        """Embed multiple documents."""
+        """Embed multiple documents (Sync for LangChain compatibility)."""
         manager = get_model_manager()
         return manager.embed(texts)
 
     def embed_query(self, text: str) -> List[float]:
-        """Embed a single query."""
+        """Embed a single query (Sync for LangChain compatibility)."""
         manager = get_model_manager()
         return manager.embed_query(text)
 

@@ -31,31 +31,39 @@ class VideoCategory(str, Enum):
     GENERAL = "GENERAL"
 
 
+class MetadataExtraction(BaseModel):
+    """Internal model for metadata extraction using Outlines."""
+    
+    video_category: VideoCategory = Field(default=VideoCategory.GENERAL)
+    target_level: str | None = Field(default=None, max_length=20, description="e.g., IM2, IH, AL")
+    topic_category: str | None = Field(default=None, max_length=30, description="SURVEY or UNEXPECTED")
+    question_type: str | None = Field(default=None, max_length=50, description="e.g., ROLEPLAY, PAST_EXPERIENCE, HABIT_ROUTINE, DESCRIPTION, COMPARISON")
+    tags: list[str] = Field(
+        default_factory=list,
+        max_length=5,
+        description="e.g., ['발음', '유창성'], 최대 5개의 핵심 키워드")
+    instructor: str | None = Field(default=None, max_length=100)
+
+
 class ProcessedContent(BaseModel):
-    """Result of content processing."""
+    """Result of content processing (Lightweight metadata extraction)."""
 
     original_text: str
-    processed_text: str
-    summary: str | None = None
-    key_points: list[str] = Field(default_factory=list)
-    vocabulary: list[dict] = Field(default_factory=list)
     
-    # New metadata fields
+    # Metadata fields
     video_category: VideoCategory = Field(default=VideoCategory.GENERAL)
     target_level: str | None = Field(default=None, description="e.g., IM2, IH, AL")
     topic_category: str | None = Field(default=None, description="SURVEY or UNEXPECTED")
     question_type: str | None = Field(default=None, description="e.g., ROLEPLAY, PAST_EXPERIENCE, HABIT_ROUTINE, DESCRIPTION, COMPARISON")
     tags: list[str] = Field(default_factory=list)
+    instructor: str | None = Field(default=None)
 
 
-OPIC_PROCESSING_PROMPT = """You are an expert OPIc (Oral Proficiency Interview - Computer) tutor.
-Analyze this YouTube transcript about OPIc preparation and extract structured metadata along with restructured content.
-
-## Input Transcript:
-{text}
+OPIC_SYSTEM_INSTRUCTIONS = """You are an expert OPIc (Oral Proficiency Interview - Computer) tutor.
+Analyze the provided YouTube transcript and extract structured metadata.
 
 ## Classification Taxonomy (STRICT):
-You MUST classify the `video_category` into EXACTLY ONE of these values:
+You MUST classify the `video_category` into EXACTLY ONE:
 - "STRATEGY": General tips, study methods, high-score strategies.
 - "MOCK_EXAM": Practice tests, listening to questions.
 - "MODEL_ANSWER": Example scripts, templates, model responses.
@@ -63,81 +71,26 @@ You MUST classify the `video_category` into EXACTLY ONE of these values:
 - "GENERAL": Vlogs or general English study not fitting the above.
 
 ## Task:
-1. Identify the video_category based on the taxonomy.
-2. Identify the target OPIc level (e.g., AL, IH, IM3, IM2) if mentioned.
-3. Identify the `topic_category` (must be SURVEY or UNEXPECTED) if mentioned.
-4. Determine the correct `question_type` (PAST_EXPERIENCE, ROLEPLAY, HABIT, DESCRIPTION, COMPARISON)
-- Identify relevant `tags` (e.g., "발음", "억양", "유창성", "문법", "콤보질문")
-- Assign a `target_level` (IM2, IM3, IH, AL)
+1. Identify the `video_category`.
+2. Identify the `target_level` (AL, IH, IM3, IM2, IM1, IL, NH, NM, NL).
+3. Identify the `topic_category` (SURVEY or UNEXPECTED).
+4. Determine the `question_type` (PAST_EXPERIENCE, ROLEPLAY, HABIT, DESCRIPTION, COMPARISON).
+5. Identify a few high-level `tags` (e.g., "발음", "유창성").
+6. Identify the `instructor` name.
 
-### STRICTRULE: OUTPUT FORMAT
-- Your output MUST BE ONLY VALID JSON.
-- DO NOT include any conversational text, thinking process, or intro/outro sentences like "Here is the analysis..." or "Okay, let's analyze...".
-- DO NOT use markdown code blocks (e.g., ```json). Just the raw JSON object.
-- If you fail to follow these rules, the system will crash. OUTPUT JSON ONLY.
+### STRICT RULE: OUTPUT FORMAT
+- Your output MUST BE ONLY RAW JSON.
+- DO NOT INCLUDE ANY THINKING PROCESS, CONVERSATION, OR MARKDOWN BLOCKS.
+- NO extra fields.
+- FIELDS LIKE `target_level`, `topic_category`, and `question_type` MUST BE FILLED if present in text, otherwise set to null.
+"""
 
-### Target JSON Structure:
-```json
-{
-  "summary": "2-3 sentence summary of the main topic",
-  "processed_text": "The full restructured content with clear sections...",
-  "key_points": ["Key point 1", "Key point 2"],
-  "vocabulary": [{"term": "phrase", "explanation": "desc"}],
-  "video_category": "STRATEGY",
-  "topic_category": "SURVEY",
-  "target_level": "IH",
-  "question_type": "PAST_EXPERIENCE",
-  "tags": ["발음", "유창성"],
-  "instructor": "Teacher Name"
-}
-```
+OPIC_USER_TEMPLATE = """Please analyze this transcript and output the JSON metadata:
 
-## Example Scenarios (Few-shot):
-- If transcript says: "오늘 오픽 은행 롤플레이 완벽 대비 템플릿 알려드립니다..."
-  -> "video_category": "MODEL_ANSWER", "topic_category": "UNEXPECTED", "question_type": "ROLEPLAY"
-- If transcript says: "IH와 AL의 가장 큰 차이점은 퍼즈(Pause)입니다..."
-  -> "video_category": "SCORING_CRITERIA", "target_level": "AL"
-
-## Additional Guidelines:
-1. Preserve example sentences exactly.
-2. Remove filler words.
-3. Output MUST be purely JSON without Markdown code formatting (` ``` ` tags)."""
-
-
-def extract_json(text: str) -> dict:
-    """Extract JSON from LLM response."""
-    # Remove Qwen3 thinking tags first
-    if "</think>" in text:
-        text = text.split("</think>")[-1]
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
-
-    # Try direct parsing first
-    try:
-        return json.loads(text.strip(), strict=False)
-    except json.JSONDecodeError:
-        pass
-
-    # Try to extract from markdown code block
-    if "```" in text:
-        match = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
-        if match:
-            try:
-                return json.loads(match.group(1).strip(), strict=False)
-            except json.JSONDecodeError:
-                pass
-
-    # Try to find JSON object (non-greedy to avoid capturing trailing text)
-    # The regex matches the first '{' and the last '}' logically by stepping backward,
-    # but a simple approach for LLM output is to find everything from first { to last }.
-    start_idx = text.find('{')
-    end_idx = text.rfind('}')
-    if start_idx != -1 and end_idx != -1 and start_idx < end_idx:
-        try:
-            return json.loads(text[start_idx:end_idx+1], strict=False)
-        except json.JSONDecodeError:
-            pass
-
-    raise ValueError("Could not extract valid JSON from response")
+Video Information: {context}
+Transcript: 
+{text}
+"""
 
 
 def process_content(
@@ -146,68 +99,81 @@ def process_content(
     max_retries: int = 3,
 ) -> ProcessedContent | None:
     """
-    Process raw transcript into structured OPIc learning content.
+    Process raw transcript into structured OPIc learning content using Outlines for structured generation.
 
     Args:
         text: Raw transcript text
         video_title: Optional video title for context
-        max_retries: Number of retries for JSON parsing failures
+        max_retries: Number of retries (Outlines usually succeeds in 1 attempt)
 
     Returns:
         ProcessedContent with structured information, or None on failure
     """
-    settings = get_settings()
-
     if not text or len(text.strip()) < 50:
         logger.warning("Text too short to process")
         return None
 
     manager = get_model_manager()
+    
+    # Get Outlines model wrapper
+    try:
+        model = manager.get_outlines_model()
+    except Exception as e:
+        logger.error(f"Failed to load outlines model: {e}")
+        return None
+
+    import outlines
 
     context = ""
     if video_title:
-        context = f"Video Title: {video_title}\n\n"
+        context = f"Video Title: {video_title}\n"
 
-    prompt = OPIC_PROCESSING_PROMPT.format(text=context + text)
+    # Truncate text for metadata extraction
+    max_input_chars = 10000
+    truncated_text = text[:max_input_chars]
+    if len(text) > max_input_chars:
+        truncated_text += "... (truncated for metadata extraction)"
+
+    user_content = OPIC_USER_TEMPLATE.format(context=context, text=truncated_text)
+    
+    # Use Chat Template with 'enable_thinking=False' to disable reasoning tokens
+    _, tokenizer = manager.load_llm()
+    messages = [
+        {"role": "system", "content": OPIC_SYSTEM_INSTRUCTIONS},
+        {"role": "user", "content": user_content}
+    ]
+    full_prompt = tokenizer.apply_chat_template(
+        messages, 
+        tokenize=False, 
+        add_generation_prompt=True,
+        chat_template_kwargs={"enable_thinking": False}
+    )
+
+    # Create JSON generator using the correct API for v1.2.12
+    generator = outlines.Generator(model, output_type=MetadataExtraction)
 
     for attempt in range(max_retries):
         try:
-            response = manager.generate(
-                prompt=prompt,
-                max_tokens=settings.llm_max_tokens,
-                temperature=0.2,  # Lower temperature for consistent JSON
+            # Outlines returns a guaranteed valid JSON string
+            response_json = generator(
+                full_prompt,
+                max_tokens=2048,
             )
-
-            data = extract_json(response)
-
-            # Safely parse the enum category
-            cat_str = data.get("video_category", "GENERAL")
-            try:
-                category = VideoCategory(cat_str)
-            except ValueError:
-                category = VideoCategory.GENERAL
-
+            
+            # Parse the JSON string into the extraction model
+            extraction = MetadataExtraction.model_validate_json(response_json)
+            
+            # Create final result including the original text
             return ProcessedContent(
                 original_text=text,
-                processed_text=data.get("processed_text", text),
-                summary=data.get("summary"),
-                key_points=data.get("key_points", []),
-                vocabulary=data.get("vocabulary", []),
-                video_category=category,
-                target_level=data.get("target_level"),
-                topic_category=data.get("topic_category"),
-                question_type=data.get("question_type"),
-                tags=data.get("tags", []),
+                **extraction.model_dump()
             )
 
-        except (json.JSONDecodeError, ValueError) as e:
-            logger.warning(f"JSON parse attempt {attempt + 1} failed: {e}. Raw response: {response[:500]}...")
+        except Exception as e:
+            logger.warning(f"Outlines generation attempt {attempt + 1} failed: {e}")
             if attempt < max_retries - 1:
                 continue
-            logger.error("All JSON parse attempts failed")
-            return None
-        except Exception as e:
-            logger.error(f"Failed to process content: {e}")
+            logger.error("All Outlines generation attempts failed")
             return None
 
     return None
@@ -240,7 +206,7 @@ def process_content_simple(text: str) -> str | None:
     try:
         manager = get_model_manager()
 
-        prompt = SIMPLE_PROCESSING_PROMPT.format(text=text)
+        prompt = SIMPLE_PROCESSING_PROMPT.replace("{text}", text)
 
         response = manager.generate(
             prompt=prompt,
