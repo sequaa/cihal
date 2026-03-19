@@ -1,5 +1,6 @@
 package com.cihal.api.user.adapter.in.web;
 
+import com.cihal.api.BaseIntegrationTest;
 import com.cihal.api.common.config.TestSecurityConfig;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
@@ -22,13 +23,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
 @Import(TestSecurityConfig.class)
 @Transactional
 @DisplayName("UserController 통합 테스트")
-class UserControllerIntegrationTest {
+class UserControllerIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;

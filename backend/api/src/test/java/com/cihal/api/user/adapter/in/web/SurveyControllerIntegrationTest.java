@@ -1,5 +1,6 @@
 package com.cihal.api.user.adapter.in.web;
 
+import com.cihal.api.BaseIntegrationTest;
 import com.cihal.api.common.config.TestSecurityConfig;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
@@ -9,10 +10,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +21,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("test")
 @Import(TestSecurityConfig.class)
 @Transactional
 @DisplayName("SurveyController 통합 테스트")
-class SurveyControllerIntegrationTest {
+class SurveyControllerIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -79,10 +76,10 @@ class SurveyControllerIntegrationTest {
                     "jobType": "JOB_BUSINESS",
                     "student": false,
                     "livingType": "LIVE_ALONE",
-                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_CLUB"],
-                    "hobbies": ["HOBBY_MUSIC"],
-                    "sports": ["SPORTS_JOGGING"],
-                    "travelPreferences": ["TRAVEL_DOMESTIC_VACATION"]
+                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_CLUB", "LEISURE_PARK", "LEISURE_CAFE", "LEISURE_BAR"],
+                    "hobbies": ["HOBBY_MUSIC_LISTENING", "HOBBY_READING", "HOBBY_COOKING"],
+                    "sports": ["SPORTS_JOGGING", "SPORTS_WALKING", "SPORTS_HIKING"],
+                    "travelPreferences": ["TRAVEL_DOMESTIC_TRIP"]
                 }
                 """;
 
@@ -97,7 +94,7 @@ class SurveyControllerIntegrationTest {
                     .andExpect(jsonPath("$.data.livingType").value("LIVE_ALONE"))
                     .andExpect(jsonPath("$.data.leisureActivities").isArray())
                     .andExpect(jsonPath("$.data.hobbies").isArray())
-                    .andExpect(jsonPath("$.data.totalItemCount").value(8));
+                    .andExpect(jsonPath("$.data.totalItemCount").value(15));
         }
 
         @Test
@@ -109,9 +106,9 @@ class SurveyControllerIntegrationTest {
                     "student": false,
                     "livingType": "LIVE_ALONE",
                     "leisureActivities": ["LEISURE_MOVIE"],
-                    "hobbies": ["HOBBY_MUSIC"],
+                    "hobbies": ["HOBBY_MUSIC_LISTENING"],
                     "sports": ["SPORTS_JOGGING"],
-                    "travelPreferences": ["TRAVEL_DOMESTIC_VACATION"]
+                    "travelPreferences": ["TRAVEL_DOMESTIC_TRIP"]
                 }
                 """;
 
@@ -129,10 +126,10 @@ class SurveyControllerIntegrationTest {
                 {
                     "student": false,
                     "livingType": "LIVE_ALONE",
-                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_CLUB"],
-                    "hobbies": ["HOBBY_MUSIC"],
+                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_BAR"],
+                    "hobbies": ["HOBBY_MUSIC_LISTENING"],
                     "sports": ["SPORTS_JOGGING"],
-                    "travelPreferences": ["TRAVEL_DOMESTIC_VACATION"]
+                    "travelPreferences": ["TRAVEL_DOMESTIC_TRIP"]
                 }
                 """;
 
@@ -157,10 +154,10 @@ class SurveyControllerIntegrationTest {
                     "jobType": "JOB_BUSINESS",
                     "student": false,
                     "livingType": "LIVE_ALONE",
-                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_CLUB"],
-                    "hobbies": ["HOBBY_MUSIC"],
-                    "sports": ["SPORTS_JOGGING"],
-                    "travelPreferences": ["TRAVEL_DOMESTIC_VACATION"]
+                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_CLUB", "LEISURE_PARK", "LEISURE_CAFE", "LEISURE_BAR"],
+                    "hobbies": ["HOBBY_MUSIC_LISTENING", "HOBBY_READING", "HOBBY_COOKING"],
+                    "sports": ["SPORTS_JOGGING", "SPORTS_WALKING", "SPORTS_HIKING"],
+                    "travelPreferences": ["TRAVEL_DOMESTIC_TRIP"]
                 }
                 """;
 
@@ -174,10 +171,11 @@ class SurveyControllerIntegrationTest {
                 {
                     "jobType": "JOB_TEACHER",
                     "student": true,
+                    "recentLectureType": "DEGREE_COURSE",
                     "livingType": "LIVE_FAMILY",
-                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_PARK", "LEISURE_CAFE"],
-                    "hobbies": ["HOBBY_READING", "HOBBY_COOKING"],
-                    "sports": ["SPORTS_HIKING"],
+                    "leisureActivities": ["LEISURE_MOVIE", "LEISURE_PARK", "LEISURE_CAFE", "LEISURE_BAR", "LEISURE_CLUB"],
+                    "hobbies": ["HOBBY_READING", "HOBBY_COOKING", "HOBBY_MUSIC_LISTENING"],
+                    "sports": ["SPORTS_HIKING", "SPORTS_WALKING", "SPORTS_SWIMMING"],
                     "travelPreferences": ["TRAVEL_OVERSEAS_TRIP"]
                 }
                 """;
@@ -191,7 +189,7 @@ class SurveyControllerIntegrationTest {
                     .andExpect(jsonPath("$.data.jobType").value("JOB_TEACHER"))
                     .andExpect(jsonPath("$.data.student").value(true))
                     .andExpect(jsonPath("$.data.livingType").value("LIVE_FAMILY"))
-                    .andExpect(jsonPath("$.data.totalItemCount").value(10));
+                    .andExpect(jsonPath("$.data.totalItemCount").value(15));
         }
     }
 }

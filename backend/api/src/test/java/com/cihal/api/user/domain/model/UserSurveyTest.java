@@ -36,10 +36,24 @@ class UserSurveyTest {
                     .jobType(JobType.JOB_BUSINESS)
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
-                    .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
-                    .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .leisureActivities(Set.of(
+                            LeisureType.LEISURE_MOVIE,
+                            LeisureType.LEISURE_CLUB,
+                            LeisureType.LEISURE_PARK,
+                            LeisureType.LEISURE_CAFE,
+                            LeisureType.LEISURE_SHOPPING
+                    ))
+                    .hobbies(Set.of(
+                            HobbyType.HOBBY_READING,
+                            HobbyType.HOBBY_COOKING,
+                            HobbyType.HOBBY_MUSIC_LISTENING
+                    ))
+                    .sports(Set.of(
+                            SportsType.SPORTS_JOGGING,
+                            SportsType.SPORTS_SWIMMING,
+                            SportsType.SPORTS_GYM
+                    ))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -56,9 +70,9 @@ class UserSurveyTest {
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE)) // 1개만
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -77,9 +91,9 @@ class UserSurveyTest {
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
                     .leisureActivities(null)
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -100,7 +114,7 @@ class UserSurveyTest {
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
                     .hobbies(Set.of()) // 비어있음
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -119,9 +133,9 @@ class UserSurveyTest {
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of()) // 비어있음
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -140,7 +154,7 @@ class UserSurveyTest {
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
                     .travelPreferences(Set.of()) // 비어있음
                     .build();
@@ -161,9 +175,9 @@ class UserSurveyTest {
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -182,9 +196,9 @@ class UserSurveyTest {
                     .student(false)
                     .livingType(null) // null
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -204,42 +218,71 @@ class UserSurveyTest {
             // given
             UserSurvey survey = UserSurvey.builder()
                     .user(testUser)
-                    .jobType(JobType.JOB_BUSINESS)       // 1
-                    .student(false)                       // 1
-                    .livingType(LivingType.LIVE_ALONE)   // 1
-                    .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB)) // 2
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC, HobbyType.HOBBY_READING)) // 2
-                    .sports(Set.of(SportsType.SPORTS_JOGGING)) // 1
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION)) // 1
-                    // Total: 3 (필수) + 6 (선택) = 9
+                    .jobType(JobType.JOB_BUSINESS)       // 1 (Job)
+                    .student(false)                       // Part 2
+                    .livingType(LivingType.LIVE_ALONE)   // 1 (Living)
+                    .leisureActivities(Set.of(
+                            LeisureType.LEISURE_MOVIE,
+                            LeisureType.LEISURE_CLUB,
+                            LeisureType.LEISURE_PARK,
+                            LeisureType.LEISURE_CAFE,
+                            LeisureType.LEISURE_SHOPPING
+                    )) // 5
+                    .hobbies(Set.of(
+                            HobbyType.HOBBY_READING,
+                            HobbyType.HOBBY_COOKING,
+                            HobbyType.HOBBY_MUSIC_LISTENING
+                    )) // 3
+                    .sports(Set.of(
+                            SportsType.SPORTS_JOGGING,
+                            SportsType.SPORTS_SWIMMING,
+                            SportsType.SPORTS_GYM
+                    )) // 3
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP)) // 1
+                    // Total Part 4: 5+3+3+1 = 12
+                    // Total Overall: Job(1) + Living(1) + Part 4(12) = 14
                     .build();
 
             // when
             int totalCount = survey.getTotalItemCount();
 
             // then
-            // jobType(1) + student(1) + livingType(1) + leisure(2) + hobby(2) + sports(1) + travel(1) = 9
-            org.assertj.core.api.Assertions.assertThat(totalCount).isEqualTo(9);
+            // jobType(1) + student(1) + livingType(1) + Part 4 (12) = 15
+            org.assertj.core.api.Assertions.assertThat(totalCount).isEqualTo(15);
         }
 
         @Test
-        @DisplayName("총 항목 수 최소 8개 검증")
-        void validate_fails_whenTotalItemsLessThan8() {
-            // given - 최소 조건만 만족하는 케이스: 3(필수) + 2(leisure) + 1(hobby) + 1(sports) + 1(travel) = 8
+        @DisplayName("Part 4 문항 최소 12개 검증")
+        void validate_fails_whenPart4ItemsLessThan12() {
+            // given - 최소 조건: 5(leisure) + 3(hobby) + 3(sports) + 1(travel) = 12
             UserSurvey survey = UserSurvey.builder()
                     .user(testUser)
                     .jobType(JobType.JOB_BUSINESS)
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
-                    .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
-                    .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .leisureActivities(Set.of(
+                            LeisureType.LEISURE_MOVIE,
+                            LeisureType.LEISURE_CLUB,
+                            LeisureType.LEISURE_PARK,
+                            LeisureType.LEISURE_CAFE,
+                            LeisureType.LEISURE_SHOPPING
+                    ))
+                    .hobbies(Set.of(
+                            HobbyType.HOBBY_READING,
+                            HobbyType.HOBBY_COOKING,
+                            HobbyType.HOBBY_MUSIC_LISTENING
+                    ))
+                    .sports(Set.of(
+                            SportsType.SPORTS_JOGGING,
+                            SportsType.SPORTS_SWIMMING,
+                            SportsType.SPORTS_GYM
+                    ))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
             assertThatNoException().isThrownBy(survey::validate);
-            org.assertj.core.api.Assertions.assertThat(survey.getTotalItemCount()).isGreaterThanOrEqualTo(8);
+            org.assertj.core.api.Assertions.assertThat(survey.getPart4ItemCount()).isGreaterThanOrEqualTo(12);
         }
     }
 }

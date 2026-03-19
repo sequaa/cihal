@@ -4,6 +4,9 @@ spring:
   profiles:
     active: local
 
+app:
+  dev-mode: true
+
   jpa:
     hibernate:
       ddl-auto: validate

@@ -6,10 +6,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest
-@ActiveProfiles("test")
 @Import(TestSecurityConfig.class)
-class ApiApplicationTests {
+class ApiApplicationTests extends BaseIntegrationTest {
 
 	@Test
 	void contextLoads() {

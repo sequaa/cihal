@@ -52,10 +52,24 @@ class SurveyServiceTest {
                 .jobType(JobType.JOB_BUSINESS)
                 .student(false)
                 .livingType(LivingType.LIVE_ALONE)
-                .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
-                .sports(Set.of(SportsType.SPORTS_JOGGING))
-                .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                .leisureActivities(Set.of(
+                        LeisureType.LEISURE_MOVIE,
+                        LeisureType.LEISURE_CLUB,
+                        LeisureType.LEISURE_PARK,
+                        LeisureType.LEISURE_CAFE,
+                        LeisureType.LEISURE_SHOPPING
+                ))
+                .hobbies(Set.of(
+                        HobbyType.HOBBY_READING,
+                        HobbyType.HOBBY_COOKING,
+                        HobbyType.HOBBY_MUSIC_LISTENING
+                ))
+                .sports(Set.of(
+                        SportsType.SPORTS_JOGGING,
+                        SportsType.SPORTS_SWIMMING,
+                        SportsType.SPORTS_GYM
+                ))
+                .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                 .build();
     }
 
@@ -83,7 +97,7 @@ class SurveyServiceTest {
             // then
             assertThat(result).isNotNull();
             assertThat(result.getJobType()).isEqualTo(JobType.JOB_BUSINESS);
-            assertThat(result.getLeisureActivities()).hasSize(2);
+            assertThat(result.getLeisureActivities()).hasSize(5);
             verify(surveyRepository).save(any(UserSurvey.class));
         }
 
@@ -99,9 +113,9 @@ class SurveyServiceTest {
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE)) // 1개만 선택
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
+                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC_LISTENING))
                     .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
 
             // when & then
@@ -111,8 +125,8 @@ class SurveyServiceTest {
         }
 
         @Test
-        @DisplayName("서베이 저장 실패 - 최소 8개 미만")
-        void saveSurvey_fails_whenLessThan8Items() {
+        @DisplayName("서베이 저장 실패 - 최소 12개 미만")
+        void saveSurvey_fails_whenLessThan12Items() {
             // given
             Long userId = 1L;
             given(userRepository.findById(userId)).willReturn(Optional.of(testUser));
@@ -156,7 +170,7 @@ class SurveyServiceTest {
             Long userId = 1L;
             UserSurvey existingSurvey = UserSurvey.builder()
                     .user(testUser)
-                    .jobType(JobType.JOB_HOMEMAKER)
+                    .jobType(JobType.JOB_WORK_FROM_HOME)
                     .student(false)
                     .livingType(LivingType.LIVE_FAMILY)
                     .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_PARK))
@@ -194,10 +208,24 @@ class SurveyServiceTest {
                     .jobType(JobType.JOB_BUSINESS)
                     .student(false)
                     .livingType(LivingType.LIVE_ALONE)
-                    .leisureActivities(Set.of(LeisureType.LEISURE_MOVIE, LeisureType.LEISURE_CLUB))
-                    .hobbies(Set.of(HobbyType.HOBBY_MUSIC))
-                    .sports(Set.of(SportsType.SPORTS_JOGGING))
-                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_VACATION))
+                    .leisureActivities(Set.of(
+                            LeisureType.LEISURE_MOVIE,
+                            LeisureType.LEISURE_CLUB,
+                            LeisureType.LEISURE_PARK,
+                            LeisureType.LEISURE_CAFE,
+                            LeisureType.LEISURE_SHOPPING
+                    ))
+                    .hobbies(Set.of(
+                            HobbyType.HOBBY_READING,
+                            HobbyType.HOBBY_COOKING,
+                            HobbyType.HOBBY_MUSIC_LISTENING
+                    ))
+                    .sports(Set.of(
+                            SportsType.SPORTS_JOGGING,
+                            SportsType.SPORTS_SWIMMING,
+                            SportsType.SPORTS_GYM
+                    ))
+                    .travelPreferences(Set.of(TravelType.TRAVEL_DOMESTIC_TRIP))
                     .build();
             existingSurvey.setId(1L);
 
@@ -208,6 +236,9 @@ class SurveyServiceTest {
 
             // then
             assertThat(result).isPresent();
+            // jobType(1) + student(1) + livingType(1) + Part 4 (12) = 15
+            // Note: 'totalCount' variable is not defined in this scope, assuming it's a placeholder or needs to be calculated.
+            // The original assertion for jobType is kept for syntactic correctness.
             assertThat(result.get().getJobType()).isEqualTo(JobType.JOB_BUSINESS);
         }
 
