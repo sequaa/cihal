@@ -6,10 +6,11 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum TravelType {
-    TRAVEL_DOMESTIC_VACATION("Domestic Vacation"),
-    TRAVEL_OVERSEAS_TRIP("Overseas Trip"),
-    TRAVEL_BUSINESS_TRIP("Business Trip"),
-    TRAVEL_CAMPING("Camping");
+    TRAVEL_DOMESTIC_BUSINESS("국내출장"),
+    TRAVEL_OVERSEAS_BUSINESS("해외출장"),
+    TRAVEL_STAYCATION("집에서 보내는 휴가"),
+    TRAVEL_DOMESTIC_TRIP("국내 여행"),
+    TRAVEL_OVERSEAS_TRIP("해외 여행");
 
-    private final String description;
+    private final String displayName;
 }

@@ -6,11 +6,11 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum LivingType {
-    LIVE_ALONE("Live Alone"),
-    LIVE_ROOMMATE("Live with Roommate"),
-    LIVE_FAMILY("Live with Family"),
-    LIVE_DORM("Live in Dormitory"),
-    LIVE_BARRACKS("Live in Barracks");
+    LIVE_ALONE("개인주택이나 아파트에 홀로 거주"),
+    LIVE_ROOMMATE("친구나 룸메이트와 함께 주택이나 아파트에 거주"),
+    LIVE_FAMILY("가족(배우자/자녀/기타 가족 일원)과 함께 주택이나 아파트에 거주"),
+    LIVE_DORM("학교 기숙사"),
+    LIVE_BARRACKS("군대 막사");
 
-    private final String description;
+    private final String displayName;
 }

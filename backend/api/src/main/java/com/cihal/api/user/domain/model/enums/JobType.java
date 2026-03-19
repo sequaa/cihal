@@ -6,10 +6,10 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum JobType {
-    JOB_BUSINESS("Business/Company Employee"),
-    JOB_HOMEMAKER("Homemaker"),
-    JOB_TEACHER("Teacher"),
-    JOB_NONE("Not Working/Looking for Work");
+    JOB_BUSINESS("사업/회사"),
+    JOB_WORK_FROM_HOME("재택근무/재택사업"),
+    JOB_TEACHER("교사/교육자"),
+    JOB_NONE("일 경험 없음");
 
-    private final String description;
+    private final String displayName;
 }

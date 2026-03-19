@@ -15,6 +15,7 @@ public class SurveyInfo {
     private final Long userId;
     private final JobType jobType;
     private final boolean student;
+    private final RecentLectureType recentLectureType;
     private final LivingType livingType;
     private final Set<LeisureType> leisureActivities;
     private final Set<HobbyType> hobbies;
@@ -29,6 +30,7 @@ public class SurveyInfo {
                 .userId(survey.getUser().getId())
                 .jobType(survey.getJobType())
                 .student(survey.isStudent())
+                .recentLectureType(survey.getRecentLectureType())
                 .livingType(survey.getLivingType())
                 .leisureActivities(survey.getLeisureActivities())
                 .hobbies(survey.getHobbies())

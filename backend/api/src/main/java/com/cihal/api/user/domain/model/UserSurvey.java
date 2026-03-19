@@ -34,6 +34,9 @@ public class UserSurvey {
     private boolean student;
 
     @Enumerated(EnumType.STRING)
+    private RecentLectureType recentLectureType;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private LivingType livingType;
 
@@ -94,12 +97,19 @@ public class UserSurvey {
     }
 
     public void validate() {
+        // Part 1
         if (jobType == null) {
             throw new SurveyValidationException("직업 유형은 필수입니다");
         }
+        // Part 2
+        if (student && recentLectureType == null) {
+            throw new SurveyValidationException("학생인 경우 최근 수강 강의 유형 선택은 필수입니다");
+        }
+        // Part 3
         if (livingType == null) {
             throw new SurveyValidationException("거주 형태는 필수입니다");
         }
+        // Part 4
         if (leisureActivities == null || leisureActivities.size() < 2) {
             throw new SurveyValidationException("여가 활동은 최소 2개 이상 선택해야 합니다");
         }
@@ -112,13 +122,14 @@ public class UserSurvey {
         if (travelPreferences == null || travelPreferences.isEmpty()) {
             throw new SurveyValidationException("여행 선호도는 최소 1개 이상 선택해야 합니다");
         }
-        if (getTotalItemCount() < 8) {
-            throw new SurveyValidationException("총 8개 이상의 항목을 선택해야 합니다");
+        
+        if (getPart4ItemCount() < 12) {
+            throw new SurveyValidationException("Part 4 문항(여가, 취미, 운동, 여행)에서 총 12개 이상을 선택해야 합니다");
         }
     }
 
-    public int getTotalItemCount() {
-        int count = 3; // jobType + student + livingType (필수 항목)
+    public int getPart4ItemCount() {
+        int count = 0;
         count += (leisureActivities != null) ? leisureActivities.size() : 0;
         count += (hobbies != null) ? hobbies.size() : 0;
         count += (sports != null) ? sports.size() : 0;
@@ -126,9 +137,17 @@ public class UserSurvey {
         return count;
     }
 
+    public int getTotalItemCount() {
+        int count = 3; // jobType + student + livingType
+        if (student) count++; // recentLectureType
+        count += getPart4ItemCount();
+        return count;
+    }
+
     public void updateFrom(UserSurvey newSurvey) {
         this.jobType = newSurvey.getJobType();
         this.student = newSurvey.isStudent();
+        this.recentLectureType = newSurvey.getRecentLectureType();
         this.livingType = newSurvey.getLivingType();
         this.leisureActivities = new HashSet<>(newSurvey.getLeisureActivities());
         this.hobbies = new HashSet<>(newSurvey.getHobbies());

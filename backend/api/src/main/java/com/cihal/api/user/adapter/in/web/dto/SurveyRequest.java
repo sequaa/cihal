@@ -36,10 +36,13 @@ public class SurveyRequest {
     @NotEmpty(message = "Travel preferences are required")
     private Set<TravelType> travelPreferences;
 
+    private RecentLectureType recentLectureType;
+
     public SurveyCommand toCommand() {
         return SurveyCommand.builder()
                 .jobType(jobType)
                 .student(student != null && student)
+                .recentLectureType(recentLectureType)
                 .livingType(livingType)
                 .leisureActivities(leisureActivities)
                 .hobbies(hobbies)
