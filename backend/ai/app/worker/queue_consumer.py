@@ -189,7 +189,7 @@ async def _handle_indexing_job(r: aioredis.Redis, job_id: str, youtube_url: str,
 
 
 async def consume_question_queue() -> None:
-    """Consume question generation jobs from Redis queue (background task)."""
+    """Consume question generation/extraction jobs from Redis queue (background task)."""
     logger.info("Question queue consumer started")
 
     while True:
@@ -208,15 +208,13 @@ async def consume_question_queue() -> None:
                 continue
 
             job_id = job_data.get("job_id")
-            topic = job_data.get("topic")
-            level = job_data.get("level")
-            count = job_data.get("count", 5)
+            job_type = job_data.get("job_type", "GENERATION") # Default to GEN for legacy
 
-            if not all([job_id, topic, level]):
-                logger.error(f"Missing required fields for question job: {job_data}")
+            if not job_id:
+                logger.error(f"Missing job_id for question job: {job_data}")
                 continue
 
-            await _handle_question_job(r, job_id, topic, level, count)
+            await _handle_question_job(r, job_id, job_type, job_data)
 
         except aioredis.ConnectionError as e:
             logger.error(f"Redis connection error in question consumer: {e}")
@@ -230,33 +228,65 @@ async def consume_question_queue() -> None:
 
 
 async def _handle_question_job(
-    r: aioredis.Redis, job_id: str, topic: str, level: str, count: int
+    r: aioredis.Redis, job_id: str, job_type: str, job_data: dict
 ) -> None:
-    """Handle a single question generation job."""
+    """Handle a single question job (Extraction or Generation)."""
     from app.orchestrator import get_model_manager
-    from app.question.generator import generate_questions
-    from app.question.models import DifficultyLevel
+    from app.question.generator import extract_questions_from_video, generate_questions_crag
+    from app.question.models import QuestionType
+    from app.db.video_db import save_extracted_questions, save_generated_questions
 
-    logger.info(f"Processing question job {job_id}: topic={topic}, level={level}, count={count}")
+    logger.info(f"Processing {job_type} job {job_id}")
 
     sync_redis = _get_sync_redis(r)
     reporter = QuestionProgressReporter(sync_redis, job_id)
-    reporter.start(topic, level, count)
+    
+    # Simple start notification
+    reporter._publish_event("started", {"job_type": job_type})
 
     manager = get_model_manager()
 
     try:
-        async with manager.gpu_lock:
-            difficulty = DifficultyLevel(level)
-            questions = await asyncio.to_thread(generate_questions, topic, difficulty, count)
+        if job_type == "EXTRACTION":
+            video_id = job_data.get("video_id")
+            if not video_id:
+                raise ValueError("video_id required for EXTRACTION job")
+            
+            async with manager.gpu_lock:
+                questions = await extract_questions_from_video(video_id)
+            
+            # Save to DB
+            await save_extracted_questions(questions, video_id)
+            
+            # Report completion
+            questions_data = [{"text": q.question_text} for q in questions]
+            reporter.complete(questions_data)
+            
+        else: # GENERATION
+            topic = job_data.get("topic")
+            q_type_str = job_data.get("question_type", "past_experience")
+            count = job_data.get("count", 5)
+            
+            if not topic:
+                raise ValueError("topic required for GENERATION job")
+            
+            q_type = QuestionType(q_type_str)
+            
+            async with manager.gpu_lock:
+                questions = await generate_questions_crag(topic, q_type, count)
+            
+            # Save to DB
+            await save_generated_questions(questions)
+            
+            # Report completion
+            questions_data = [q.model_dump() for q in questions] # Pydantic v2 model_dump
+            reporter.complete(questions_data)
 
-        questions_data = [q.to_dict() for q in questions]
-        reporter.complete(questions_data)
-        logger.info(f"Question job {job_id} completed: {len(questions)} questions")
+        logger.info(f"{job_type} job {job_id} completed successfully")
 
     except Exception as e:
         reporter.fail(str(e))
-        logger.exception(f"Question job {job_id} failed: {e}")
+        logger.exception(f"{job_type} job {job_id} failed: {e}")
 
 
 # ============ Evaluation Queue Consumer ============

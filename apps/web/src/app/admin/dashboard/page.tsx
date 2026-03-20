@@ -29,7 +29,9 @@ export default function YoutubeDashboard() {
   const [channels, setChannels] = useState<YoutubeChannel[]>([]);
   const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   // Form states
   const [channelId, setChannelId] = useState("");
@@ -60,12 +62,35 @@ export default function YoutubeDashboard() {
     }
   }, []);
 
+  const triggerMockExtraction = async () => {
+    setExtracting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/admin/questions/extract-mock-exams`, {
+        method: "POST"
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSuccess(`Successfully enqueued ${data.data.enqueuedCount} extraction jobs!`);
+        fetchQueueStatus();
+      } else {
+        setError("Failed to trigger mock exam extraction.");
+      }
+    } catch (err) {
+      setError("Network error triggering extraction.");
+    } finally {
+      setExtracting(false);
+    }
+  };
+
   const submitChannel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!channelId.trim() || !handle.trim() || !channelName.trim()) return;
 
     setSubmitting(true);
     setError(null);
+    setSuccess(null);
 
     try {
       const res = await fetch(`${API_BASE}/api/v1/admin/youtube-channels`, {
@@ -81,6 +106,7 @@ export default function YoutubeDashboard() {
         setChannelId("");
         setHandle("");
         setChannelName("");
+        setSuccess("Channel registered successfully!");
         fetchChannels();
       } else {
         const errData = await res.text();
@@ -123,9 +149,33 @@ export default function YoutubeDashboard() {
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">
-          YouTube Channels Dashboard
-        </h1>
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Dashboard
+          </h1>
+          
+          <div className="flex gap-4">
+            <button
+               onClick={triggerMockExtraction}
+               disabled={extracting}
+               className="px-6 py-2 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-colors shadow-sm"
+            >
+              {extracting ? "Processing..." : "Extract All Mock Exams"}
+            </button>
+          </div>
+        </div>
+
+        {/* Status Messages */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 shadow-sm">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6 shadow-sm">
+            {success}
+          </div>
+        )}
 
         {/* Queue Stats Component */}
         {queueStatus && (

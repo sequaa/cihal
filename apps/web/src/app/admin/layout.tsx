@@ -21,10 +21,10 @@ export default function AdminLayout({
               </span>
               <div className="ml-10 flex items-center space-x-4">
                 <a
-                  href="/admin/youtube"
+                  href="/admin/dashboard"
                   className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50"
                 >
-                  YouTube Channels
+                  Dashboard
                 </a>
                 <a
                   href="/admin/ai"

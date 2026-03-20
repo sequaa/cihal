@@ -11,7 +11,6 @@ from app.config import get_settings
 from app.ingestion.pipeline import ingest_video, IngestionStatus
 from app.orchestrator import get_model_manager
 from app.question.generator import generate_questions
-from app.question.models import DifficultyLevel
 from app.worker.progress_reporter import ProgressReporter
 from app.worker.question_worker import QuestionProgressReporter
 
@@ -186,8 +185,7 @@ class UnifiedWorker:
         reporter.start(topic, level, count)
 
         try:
-            difficulty = DifficultyLevel(level)
-            questions = generate_questions(topic, difficulty, count)
+            questions = generate_questions(topic, level, count)
 
             # Convert to dict for storage
             questions_data = [q.to_dict() for q in questions]

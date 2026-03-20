@@ -13,6 +13,7 @@ class QuestionType(str, Enum):
     PAST_EXPERIENCE = "past_experience"  # 과거 경험
     COMPARISON = "comparison"  # 비교
     ROLEPLAY = "roleplay"  # 롤플레이
+    ADVANCED = "advanced"  # 심화/사회적 이슈
 
 
 class TopicCategory(str, Enum):
@@ -22,43 +23,31 @@ class TopicCategory(str, Enum):
     UNEXPECTED = "unexpected"  # 돌발형 주제
 
 
-class DifficultyLevel(str, Enum):
-    """OPIc difficulty levels."""
-
-    IM1 = "IM1"  # Intermediate Mid 1
-    IM2 = "IM2"  # Intermediate Mid 2
-    IM3 = "IM3"  # Intermediate Mid 3
-    IH = "IH"  # Intermediate High
-    AL = "AL"  # Advanced Low
+from pydantic import BaseModel, Field
 
 
-@dataclass
-class GeneratedQuestion:
-    """A generated OPIc question with supporting materials."""
+class ExtractedQuestion(BaseModel):
+    """A question extracted from a mock exam transcript."""
 
-    question_text: str  # English question
-    question_text_ko: str  # Korean translation
-    topic_category: TopicCategory
+    rationale: str = Field(..., description="Brief reason why this was identified as a question from the transcript")
+    question_text: str = Field(..., description="Original English question text")
+    question_text_ko: str = Field(..., description="Natural Korean translation")
+    topic: str = Field(..., description="Inferred OPIc topic (e.g., Housing, Music, Travel)")
+    question_type: QuestionType = Field(..., description="Categorized OPIc question format")
+
+
+class GeneratedQuestionModel(BaseModel):
+    """A synthesized OPIc question with supporting materials."""
+
+    question_text: str
+    question_text_ko: str
     topic: str
     question_type: QuestionType
-    difficulty_level: DifficultyLevel
-    follow_up_questions: list[str] = field(default_factory=list)
+    follow_up_questions: list[str] = Field(default_factory=list)
     sample_answer_outline: str = ""
-    key_expressions: list[str] = field(default_factory=list)
+    key_expressions: list[str] = Field(default_factory=list)
 
-    def to_dict(self) -> dict:
-        """Convert to dictionary for JSON response."""
-        return {
-            "question_text": self.question_text,
-            "question_text_ko": self.question_text_ko,
-            "topic_category": self.topic_category.value,
-            "topic": self.topic,
-            "question_type": self.question_type.value,
-            "difficulty_level": self.difficulty_level.value,
-            "follow_up_questions": self.follow_up_questions,
-            "sample_answer_outline": self.sample_answer_outline,
-            "key_expressions": self.key_expressions,
-        }
+
 
 
 # Available topics for question generation

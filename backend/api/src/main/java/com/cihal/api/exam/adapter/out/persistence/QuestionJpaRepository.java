@@ -1,6 +1,5 @@
 package com.cihal.api.exam.adapter.out.persistence;
 
-import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.Question;
 import com.cihal.api.exam.domain.model.QuestionType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,62 +11,57 @@ import java.util.List;
 
 public interface QuestionJpaRepository extends JpaRepository<Question, Long> {
 
-        List<Question> findByTopicAndDifficultyLevel(String topic, DifficultyLevel difficultyLevel);
+        List<Question> findByTopic(String topic);
 
-        List<Question> findByTopicAndDifficultyLevelAndQuestionType(
-                        String topic, DifficultyLevel difficultyLevel, QuestionType questionType);
+        List<Question> findByTopicAndQuestionType(String topic, QuestionType questionType);
 
         @Query(value = """
                         SELECT * FROM questions
-                        WHERE topic = :topic AND difficulty_level = :level
+                        WHERE topic = :topic
                         ORDER BY RANDOM()
                         LIMIT :limit
                         """, nativeQuery = true)
-        List<Question> findRandomByTopicAndLevel(
+        List<Question> findRandomByTopic(
                         @Param("topic") String topic,
-                        @Param("level") String level,
                         @Param("limit") int limit);
 
         @Query(value = """
                         SELECT * FROM questions
-                        WHERE topic_category = :category AND difficulty_level = :level
+                        WHERE topic_category = :category
                         ORDER BY RANDOM()
                         LIMIT :limit
                         """, nativeQuery = true)
-        List<Question> findRandomByTopicCategoryAndLevel(
+        List<Question> findRandomByTopicCategory(
                         @Param("category") String category,
-                        @Param("level") String level,
                         @Param("limit") int limit);
 
         @Query(value = """
                         SELECT * FROM questions
-                        WHERE question_type = :type AND difficulty_level = :level
+                        WHERE question_type = :type
                         ORDER BY RANDOM()
                         LIMIT :limit
                         """, nativeQuery = true)
-        List<Question> findRandomByQuestionTypeAndLevel(
+        List<Question> findRandomByQuestionType(
                         @Param("type") String type,
-                        @Param("level") String level,
                         @Param("limit") int limit);
 
         @Query(value = """
                         SELECT * FROM questions
-                        WHERE topic = :topic AND difficulty_level = :level AND used = false
+                        WHERE topic = :topic AND used = false
                         ORDER BY RANDOM()
                         LIMIT :limit
                         """, nativeQuery = true)
-        List<Question> findRandomUnusedByTopicAndLevel(
+        List<Question> findRandomUnusedByTopic(
                         @Param("topic") String topic,
-                        @Param("level") String level,
                         @Param("limit") int limit);
 
-        int countByTopicAndDifficultyLevel(String topic, DifficultyLevel difficultyLevel);
+        int countByTopic(String topic);
 
-        int countByDifficultyLevel(DifficultyLevel difficultyLevel);
+        long count();
 
         @Modifying
-        @Query("UPDATE Question q SET q.used = false WHERE q.difficultyLevel = :level")
-        void resetUsageByDifficultyLevel(@Param("level") DifficultyLevel level);
+        @Query("UPDATE Question q SET q.used = false")
+        void resetAllUsage();
 
         @Query("SELECT DISTINCT q.topic FROM Question q")
         List<String> findDistinctTopics();

@@ -768,19 +768,17 @@ async def generate_question(request: GenerateQuestionRequest):
     the specified topic, difficulty level, and question type.
     """
     from app.question.models import (
-        DifficultyLevel,
         QuestionType,
         TopicCategory,
     )
-    from app.question.generator import generate_question as do_generate
+    from app.question.generator import generate_questions_crag
 
-    # Validate difficulty level
-    try:
-        level = DifficultyLevel(request.level)
-    except ValueError:
+    # Basic validation for level string
+    valid_levels = {"IM1", "IM2", "IM3", "IH", "AL"}
+    if request.level not in valid_levels:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid level: {request.level}. Must be one of: IM1, IM2, IM3, IH, AL",
+            detail=f"Invalid level: {request.level}. Must be one of: {valid_levels}",
         )
 
     # Validate question type
@@ -806,9 +804,22 @@ async def generate_question(request: GenerateQuestionRequest):
     manager = get_model_manager()
 
     async with manager.gpu_lock:
-        question = do_generate(request.topic, t_cat, q_type, level)
+        questions = await generate_questions_crag(
+            topic=request.topic,
+            question_type=q_type,
+            count=1,
+            topic_category=t_cat
+        )
 
-    return GeneratedQuestionResponse(**question.to_dict())
+    if not questions:
+        raise HTTPException(status_code=500, detail="Failed to generate question")
+
+    question = questions[0]
+    return GeneratedQuestionResponse(
+        **question.model_dump(),
+        difficulty_level=request.level,
+        topic_category=request.topic_category
+    )
 
 
 class BatchGenerateRequest(BaseModel):
@@ -832,27 +843,36 @@ async def generate_questions_batch(request: BatchGenerateRequest):
     Generates a batch of questions with varied question types
     for comprehensive practice sessions.
     """
-    from app.question import DifficultyLevel, generate_questions as do_generate_batch
+    from app.question.models import QuestionType
+    from app.question.generator import generate_questions_crag
 
-    # Validate difficulty level
-    try:
-        level = DifficultyLevel(request.level)
-    except ValueError:
+    # Basic validation for level string
+    valid_levels = {"IM1", "IM2", "IM3", "IH", "AL"}
+    if request.level not in valid_levels:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid level: {request.level}. Must be one of: IM1, IM2, IM3, IH, AL",
+            detail=f"Invalid level: {request.level}. Must be one of: {valid_levels}",
         )
 
     manager = get_model_manager()
 
     async with manager.gpu_lock:
-        questions = do_generate_batch(request.topic, level, request.count)
+        # In a real scenario, we'd use diverse types, but for now using default
+        questions = await generate_questions_crag(
+            topic=request.topic,
+            question_type=QuestionType.PAST_EXPERIENCE, # Default for legacy
+            count=request.count
+        )
 
     return BatchGenerateResponse(
         topic=request.topic,
         level=request.level,
         count=len(questions),
-        questions=[GeneratedQuestionResponse(**q.to_dict()) for q in questions],
+        questions=[GeneratedQuestionResponse(
+            **q.model_dump(),
+            difficulty_level=request.level,
+            topic_category="survey"
+        ) for q in questions],
     )
 
 

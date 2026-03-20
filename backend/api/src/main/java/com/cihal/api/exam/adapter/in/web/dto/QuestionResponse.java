@@ -1,7 +1,6 @@
 package com.cihal.api.exam.adapter.in.web.dto;
 
 import com.cihal.api.exam.application.port.in.dto.QuestionInfo;
-import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.QuestionType;
 import com.cihal.api.exam.domain.model.TopicCategory;
 
@@ -14,7 +13,6 @@ public record QuestionResponse(
         TopicCategory topicCategory,
         String topic,
         QuestionType questionType,
-        DifficultyLevel difficultyLevel,
         List<String> followUpQuestions,
         List<String> keyExpressions,
         String sampleAnswerOutline) {
@@ -25,7 +23,7 @@ public record QuestionResponse(
                 info.questionTextKo(),
                 info.topicCategory(),
                 info.topic(),
-                info.questionType(), info.difficultyLevel(),
+                info.questionType(),
                 info.followUpQuestions(),
                 info.keyExpressions(),
                 info.sampleAnswerOutline());

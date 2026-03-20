@@ -32,10 +32,9 @@ public class QuestionController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<QuestionResponse>>> getQuestions(
             @RequestParam String topic,
-            @RequestParam DifficultyLevel level,
             @RequestParam(defaultValue = "5") int count
     ) {
-        var questions = questionUseCase.getRandomQuestions(topic, level, count)
+        var questions = questionUseCase.getRandomQuestions(topic, count)
                 .stream()
                 .map(QuestionResponse::from)
                 .toList();
@@ -46,10 +45,9 @@ public class QuestionController {
     @GetMapping("/by-type")
     public ResponseEntity<ApiResponse<List<QuestionResponse>>> getQuestionsByType(
             @RequestParam QuestionType type,
-            @RequestParam DifficultyLevel level,
             @RequestParam(defaultValue = "5") int count
     ) {
-        var questions = questionUseCase.getRandomQuestionsByType(type, level, count)
+        var questions = questionUseCase.getRandomQuestionsByType(type, count)
                 .stream()
                 .map(QuestionResponse::from)
                 .toList();
@@ -64,13 +62,11 @@ public class QuestionController {
 
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getQuestionStats(
-            @RequestParam String topic,
-            @RequestParam DifficultyLevel level
+            @RequestParam String topic
     ) {
-        int count = questionUseCase.getQuestionCount(topic, level);
+        int count = questionUseCase.getQuestionCount(topic);
         return ResponseEntity.ok(ApiResponse.success(Map.of(
                 "topic", topic,
-                "level", level,
                 "count", count
         )));
     }

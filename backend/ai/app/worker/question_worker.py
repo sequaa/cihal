@@ -12,7 +12,6 @@ import redis
 from app.config import get_settings
 from app.orchestrator import get_model_manager
 from app.question.generator import generate_questions
-from app.question.models import DifficultyLevel
 
 logger = logging.getLogger(__name__)
 
@@ -216,8 +215,7 @@ class QuestionWorker:
 
             # Generate questions with GPU lock
             with manager.gpu_lock:
-                difficulty = DifficultyLevel(level)
-                questions = generate_questions(topic, difficulty, count)
+                questions = generate_questions(topic, level, count)
 
             # Convert to dict for storage
             questions_data = [q.to_dict() for q in questions]
