@@ -1,13 +1,12 @@
 package com.cihal.api.exam.application.service;
 
 import com.cihal.api.exam.application.port.out.QuestionQueuePort;
-import com.cihal.api.exam.application.port.out.QuestionQueuePort.QuestionGenerationJob;
+import com.cihal.api.exam.application.port.out.QuestionQueuePort.QuestionJob;
 import com.cihal.api.exam.application.port.out.QuestionRepository;
 import com.cihal.api.exam.domain.model.DifficultyLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -31,39 +30,60 @@ public class QuestionBatchService {
     @Value("${exam.question.min-per-topic:10}")
     private int minQuestionsPerTopic;
 
-    // @Scheduled(cron = "${exam.question.generation.cron:0 0 3 * * ?}")
+    // Scheduled CRAG-based generation based on gap analysis
     public void scheduleQuestionGeneration() {
-        log.info("Starting scheduled question generation check...");
+        log.info("Starting scheduled gap analysis for question generation...");
 
         int totalJobsEnqueued = 0;
 
         for (String topic : TOPICS) {
-            for (DifficultyLevel level : DifficultyLevel.values()) {
-                int currentCount = questionRepository.countByTopicAndDifficultyLevel(topic, level);
+            int currentCount = questionRepository.countByTopic(topic);
 
-                if (currentCount < minQuestionsPerTopic) {
-                    int needed = minQuestionsPerTopic - currentCount;
-                    String jobId = UUID.randomUUID().toString();
+            if (currentCount < minQuestionsPerTopic) {
+                int needed = minQuestionsPerTopic - currentCount;
+                String jobId = UUID.randomUUID().toString();
 
-                    questionQueuePort.enqueue(new QuestionGenerationJob(
-                            jobId, topic, level, needed
-                    ));
+                questionQueuePort.enqueue(new QuestionJob(
+                        jobId,
+                        "GENERATION",
+                        topic,
+                        null, // QuestionType can be dynamic in generator.py
+                        null,
+                        needed
+                ));
 
-                    log.info("Enqueued generation job: topic={}, level={}, needed={}",
-                            topic, level, needed);
-                    totalJobsEnqueued++;
-                }
+                log.info("Enqueued GENERATION job: topic={}, needed={}", topic, needed);
+                totalJobsEnqueued++;
             }
         }
 
-        log.info("Question generation check completed. Jobs enqueued: {}", totalJobsEnqueued);
+        log.info("Gap analysis completed. Jobs enqueued: {}", totalJobsEnqueued);
     }
 
     public void generateForTopic(String topic, DifficultyLevel level, int count) {
         String jobId = UUID.randomUUID().toString();
-        questionQueuePort.enqueue(new QuestionGenerationJob(jobId, topic, level, count));
-        log.info("Manual generation job enqueued: jobId={}, topic={}, level={}, count={}",
-                jobId, topic, level, count);
+        questionQueuePort.enqueue(new QuestionJob(
+                jobId,
+                "GENERATION",
+                topic,
+                null,
+                null,
+                count
+        ));
+        log.info("Manual GENERATION job enqueued: jobId={}, topic={}, count={}", jobId, topic, count);
+    }
+
+    public void enqueueExtractionJob(String videoId, String topic) {
+        String jobId = UUID.randomUUID().toString();
+        questionQueuePort.enqueue(new QuestionJob(
+                jobId,
+                "EXTRACTION",
+                topic,
+                null,
+                videoId,
+                0 // Count is not strictly needed for extraction as it processes the whole transcript
+        ));
+        log.info("EXTRACTION job enqueued: jobId={}, videoId={}, topic={}", jobId, videoId, topic);
     }
 
     public long getQueueSize() {

@@ -1,6 +1,5 @@
 package com.cihal.api.exam.application.port.out;
 
-import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.Question;
 import com.cihal.api.exam.domain.model.QuestionType;
 import com.cihal.api.exam.domain.model.TopicCategory;
@@ -16,24 +15,23 @@ public interface QuestionRepository {
 
     Optional<Question> findById(Long id);
 
-    List<Question> findByTopicAndDifficultyLevel(String topic, DifficultyLevel level);
+    List<Question> findByTopic(String topic);
 
-    List<Question> findByTopicAndDifficultyLevelAndQuestionType(
-            String topic, DifficultyLevel level, QuestionType type);
+    List<Question> findByTopicAndQuestionType(String topic, QuestionType type);
 
-    List<Question> findRandomByTopicAndLevel(String topic, DifficultyLevel level, int limit);
+    List<Question> findRandomByTopic(String topic, int limit);
 
-    List<Question> findRandomByTopicCategoryAndLevel(TopicCategory category, DifficultyLevel level, int limit);
+    List<Question> findRandomByTopicCategory(TopicCategory category, int limit);
 
-    List<Question> findRandomByQuestionTypeAndLevel(QuestionType type, DifficultyLevel level, int limit);
+    List<Question> findRandomByQuestionType(QuestionType type, int limit);
 
-    List<Question> findRandomUnusedByTopicAndLevel(String topic, DifficultyLevel level, int limit);
+    List<Question> findRandomUnusedByTopic(String topic, int limit);
 
-    int countByTopicAndDifficultyLevel(String topic, DifficultyLevel level);
+    int countByTopic(String topic);
 
-    int countByDifficultyLevel(DifficultyLevel level);
+    long count();
 
-    void resetUsageByDifficultyLevel(DifficultyLevel level);
+    void resetAllUsage();
 
     List<String> findDistinctTopics();
 }

@@ -143,7 +143,7 @@ public class AnswerService implements AnswerUseCase {
                 answer.getTextContent(),
                 question.getQuestionText(),
                 question.getQuestionType().getValue(),
-                question.getDifficultyLevel().getValue());
+                answer.getExamSet().getDifficultyLevel().getValue());
 
         evaluationQueuePort.enqueue(job);
 

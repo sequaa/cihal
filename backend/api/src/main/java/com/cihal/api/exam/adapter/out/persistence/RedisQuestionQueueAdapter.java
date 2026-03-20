@@ -19,16 +19,18 @@ public class RedisQuestionQueueAdapter implements QuestionQueuePort {
     private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
-    public void enqueue(QuestionGenerationJob job) {
+    public void enqueue(QuestionJob job) {
         Map<String, Object> jobData = new HashMap<>();
         jobData.put("job_id", job.jobId());
-        jobData.put("topic", job.topic());
-        jobData.put("level", job.level().getValue());
+        jobData.put("job_type", job.jobType());
+        if (job.topic() != null) jobData.put("topic", job.topic());
+        if (job.questionType() != null) jobData.put("question_type", job.questionType().getValue());
+        if (job.videoId() != null) jobData.put("video_id", job.videoId());
         jobData.put("count", job.count());
 
         redisTemplate.opsForList().leftPush(QUEUE_KEY, jobData);
-        log.info("Enqueued question generation job: jobId={}, topic={}, level={}, count={}",
-                job.jobId(), job.topic(), job.level(), job.count());
+        log.info("Enqueued question job: jobId={}, type={}, topic={}, count={}",
+                job.jobId(), job.jobType(), job.topic(), job.count());
     }
 
     @Override

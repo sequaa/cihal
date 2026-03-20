@@ -34,6 +34,12 @@ public class YoutubeVideo {
     private String targetLevel;
     private String questionType;
 
+    private String videoCategory;
+    private String instructor;
+    
+    @Column(name = "tags")
+    private String[] tags;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private JobStatus status;

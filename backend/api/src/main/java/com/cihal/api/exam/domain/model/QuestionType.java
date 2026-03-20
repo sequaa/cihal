@@ -6,7 +6,8 @@ public enum QuestionType {
     HABIT_ROUTINE("habit_routine"),
     PAST_EXPERIENCE("past_experience"),
     COMPARISON("comparison"),
-    ROLEPLAY("roleplay");
+    ROLEPLAY("roleplay"),
+    ADVANCED("advanced");
 
     private final String value;
 

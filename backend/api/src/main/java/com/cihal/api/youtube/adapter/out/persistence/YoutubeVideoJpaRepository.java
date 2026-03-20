@@ -15,6 +15,8 @@ import java.util.Optional;
 public interface YoutubeVideoJpaRepository extends JpaRepository<YoutubeVideo, Long> {
     
     Optional<YoutubeVideo> findByVideoId(String videoId);
+
+    java.util.List<YoutubeVideo> findByVideoCategory(String videoCategory);
     
     // 타임아웃 방지용 좀비 사냥 (장시간 PROCESSING 머무름 롤백)
     @Modifying

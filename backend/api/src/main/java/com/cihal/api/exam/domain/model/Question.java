@@ -9,7 +9,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "questions", indexes = {
-        @Index(name = "idx_questions_topic_type_level", columnList = "topic, questionType, difficultyLevel")
+        @Index(name = "idx_questions_topic_type", columnList = "topic, questionType")
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -37,10 +37,6 @@ public class Question {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private QuestionType questionType;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
-    private DifficultyLevel difficultyLevel;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "question_follow_ups", joinColumns = @JoinColumn(name = "question_id"))

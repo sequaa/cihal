@@ -1,17 +1,19 @@
 package com.cihal.api.exam.application.port.out;
 
-import com.cihal.api.exam.domain.model.DifficultyLevel;
+import com.cihal.api.exam.domain.model.QuestionType;
 
 public interface QuestionQueuePort {
 
-    void enqueue(QuestionGenerationJob job);
+    void enqueue(QuestionJob job);
 
     long getQueueSize();
 
-    record QuestionGenerationJob(
+    record QuestionJob(
             String jobId,
+            String jobType, // EXTRACTION, GENERATION
             String topic,
-            DifficultyLevel level,
+            QuestionType questionType,
+            String videoId,
             int count
     ) {}
 }

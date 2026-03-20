@@ -1,7 +1,6 @@
 package com.cihal.api.exam.adapter.out.persistence;
 
 import com.cihal.api.exam.application.port.out.QuestionRepository;
-import com.cihal.api.exam.domain.model.DifficultyLevel;
 import com.cihal.api.exam.domain.model.Question;
 import com.cihal.api.exam.domain.model.QuestionType;
 import com.cihal.api.exam.domain.model.TopicCategory;
@@ -34,50 +33,49 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
     }
 
     @Override
-    public List<Question> findByTopicAndDifficultyLevel(String topic, DifficultyLevel level) {
-        return jpaRepository.findByTopicAndDifficultyLevel(topic, level);
+    public List<Question> findByTopic(String topic) {
+        return jpaRepository.findByTopic(topic);
     }
 
     @Override
-    public List<Question> findByTopicAndDifficultyLevelAndQuestionType(
-            String topic, DifficultyLevel level, QuestionType type) {
-        return jpaRepository.findByTopicAndDifficultyLevelAndQuestionType(topic, level, type);
+    public List<Question> findByTopicAndQuestionType(String topic, QuestionType type) {
+        return jpaRepository.findByTopicAndQuestionType(topic, type);
     }
 
     @Override
-    public List<Question> findRandomByTopicAndLevel(String topic, DifficultyLevel level, int limit) {
-        return jpaRepository.findRandomByTopicAndLevel(topic, level.getValue(), limit);
+    public List<Question> findRandomByTopic(String topic, int limit) {
+        return jpaRepository.findRandomByTopic(topic, limit);
     }
 
     @Override
-    public List<Question> findRandomByTopicCategoryAndLevel(TopicCategory category, DifficultyLevel level, int limit) {
-        return jpaRepository.findRandomByTopicCategoryAndLevel(category.name(), level.getValue(), limit);
+    public List<Question> findRandomByTopicCategory(TopicCategory category, int limit) {
+        return jpaRepository.findRandomByTopicCategory(category.name(), limit);
     }
 
     @Override
-    public List<Question> findRandomByQuestionTypeAndLevel(QuestionType type, DifficultyLevel level, int limit) {
-        return jpaRepository.findRandomByQuestionTypeAndLevel(type.getValue(), level.getValue(), limit);
+    public List<Question> findRandomByQuestionType(QuestionType type, int limit) {
+        return jpaRepository.findRandomByQuestionType(type.getValue(), limit);
     }
 
     @Override
-    public List<Question> findRandomUnusedByTopicAndLevel(String topic, DifficultyLevel level, int limit) {
-        return jpaRepository.findRandomUnusedByTopicAndLevel(topic, level.getValue(), limit);
+    public List<Question> findRandomUnusedByTopic(String topic, int limit) {
+        return jpaRepository.findRandomUnusedByTopic(topic, limit);
     }
 
     @Override
-    public int countByTopicAndDifficultyLevel(String topic, DifficultyLevel level) {
-        return jpaRepository.countByTopicAndDifficultyLevel(topic, level);
+    public int countByTopic(String topic) {
+        return jpaRepository.countByTopic(topic);
     }
 
     @Override
-    public int countByDifficultyLevel(DifficultyLevel level) {
-        return jpaRepository.countByDifficultyLevel(level);
+    public long count() {
+        return jpaRepository.count();
     }
 
     @Override
     @Transactional
-    public void resetUsageByDifficultyLevel(DifficultyLevel level) {
-        jpaRepository.resetUsageByDifficultyLevel(level);
+    public void resetAllUsage() {
+        jpaRepository.resetAllUsage();
     }
 
     @Override

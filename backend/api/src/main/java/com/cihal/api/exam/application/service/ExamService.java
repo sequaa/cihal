@@ -45,11 +45,11 @@ public class ExamService implements ExamUseCase {
         // 1. Select questions from user's topics
         for (String topic : userTopics) {
             List<Question> topicQuestions = questionRepository
-                    .findRandomUnusedByTopicAndLevel(topic, level, QUESTIONS_PER_TOPIC);
+                    .findRandomUnusedByTopic(topic, QUESTIONS_PER_TOPIC);
 
             if (topicQuestions.size() < QUESTIONS_PER_TOPIC) {
                 topicQuestions = questionRepository
-                        .findRandomByTopicAndLevel(topic, level, QUESTIONS_PER_TOPIC);
+                        .findRandomByTopic(topic, QUESTIONS_PER_TOPIC);
             }
 
             selectedQuestions.addAll(topicQuestions);
@@ -57,7 +57,7 @@ public class ExamService implements ExamUseCase {
 
         // 2. Add unexpected questions
         List<Question> unexpectedQuestions = questionRepository
-                .findRandomByTopicCategoryAndLevel(TopicCategory.UNEXPECTED, level, UNEXPECTED_QUESTION_COUNT);
+                .findRandomByTopicCategory(TopicCategory.UNEXPECTED, UNEXPECTED_QUESTION_COUNT);
         selectedQuestions.addAll(unexpectedQuestions);
 
         // 3. Fallback: Generate questions from AI if not enough
@@ -206,7 +206,6 @@ public class ExamService implements ExamUseCase {
                                 : TopicCategory.UNEXPECTED)
                         .topic(dto.topic())
                         .questionType(QuestionType.fromValue(dto.questionType()))
-                        .difficultyLevel(level)
                         .followUpQuestions(dto.followUpQuestions() != null ? dto.followUpQuestions() : List.of())
                         .keyExpressions(dto.keyExpressions() != null ? dto.keyExpressions() : List.of())
                         .sampleAnswerOutline(dto.sampleAnswerOutline())
