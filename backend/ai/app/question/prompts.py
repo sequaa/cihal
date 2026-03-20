@@ -1,129 +1,67 @@
-"""Prompt templates for OPIc question generation."""
+"""Prompt templates for OPIc question generation and extraction."""
 
-QUESTION_GENERATION_PROMPT = """You are an expert OPIc (Oral Proficiency Interview - Computer) question designer.
-Generate a single OPIc question based on the given parameters.
+BATCH_EXTRACTION_PROMPT = """You are an expert OPIc (Oral Proficiency Interview - Computer) examiner and linguist analyzing a mock exam transcript.
+Read the following mock exam transcript (which has been pre-processed to reduce noise) and extract EVERY single OPIc question the examiner asks.
 
-## Parameters
-- Topic Category: {topic_category}
-- Topic: {topic}
-- Question Type: {question_type}
-- Difficulty Level: {difficulty_level}
+<transcript>
+{video_transcript}
+</transcript>
 
-## Topic Category Guidelines
-- survey: Ask about familiar topics chosen by the user (e.g., hobbies, interests)
-- unexpected: Ask about unusual situations, roleplays for completely random contexts, or hypotheticals (e.g., bank, hospital, weather)
+## Extraction Guidelines
+1. IDENTIFY: The transcript may still contain residual STT noise (e.g., "water", "Thank you", "I can see it") or student's practice answers. 
+   **CRITICAL: IGNORE ALL NOISE and student responses.** ONLY extract the formal, direct questions posed by the examiner (Eva).
+2. RATIONALE: Briefly explain in ONE SENTENCE why you identified this segment as a valid question.
+3. CATEGORIZE: 
+   - Topic: Infer the standard OPIc topic (e.g., Housing, Music, Travel, Recycling).
+   - Question Type: Map to one of [self_introduction, description, habit_routine, past_experience, comparison, roleplay, advanced].
+     * 'advanced' is for societal trends or complex abstract issues usually found in questions #14-15.
 
-## Question Type Guidelines
-
-### self_introduction
-- Ask about personal background, interests, or daily life
-- Should be open-ended to allow detailed responses
-
-### description
-- Ask to describe a place, person, or thing in detail
-- Encourage use of descriptive vocabulary and specific details
-
-### habit_routine
-- Ask about regular activities or daily/weekly routines
-- Should allow discussion of frequency and sequence
-
-### past_experience
-- Ask about a specific memorable experience in the past
-- Encourage storytelling with details about when, where, what, and how
-
-### comparison
-- Ask to compare two things, places, or time periods
-- Should prompt discussion of similarities and differences
-
-### roleplay
-- Create a realistic scenario requiring problem-solving or communication
-- Include context and a specific situation to respond to
-
-## Difficulty Level Guidelines
-
-### IM1 (Intermediate Mid 1)
-- Simple, direct questions
-- Familiar everyday topics
-- Basic vocabulary expected
-
-### IM2 (Intermediate Mid 2)
-- Slightly more detailed questions
-- Can include follow-up prompts
-- Standard vocabulary
-
-### IM3 (Intermediate Mid 3)
-- Moderately complex questions
-- Expect connected discourse
-- Varied vocabulary and structures
-
-### IH (Intermediate High)
-- Complex questions with multiple parts
-- Abstract concepts acceptable
-- Sophisticated vocabulary expected
-
-### AL (Advanced Low)
-- Highly complex or nuanced questions
-- May include hypotheticals or opinions
-- Professional-level language expected
-
-## Output Format
-Respond in valid JSON format with these exact fields:
-{{
-    "question_text": "The question in English",
-    "question_text_ko": "한국어로 번역된 질문",
-    "topic_category": "survey or unexpected",
-    "follow_up_questions": ["Follow-up question 1", "Follow-up question 2"],
-    "sample_answer_outline": "Brief outline: 1) Point 1 2) Point 2 3) Point 3",
-    "key_expressions": ["Useful expression 1", "Useful expression 2", "Useful expression 3"]
-}}
-
-Generate a natural, authentic OPIc-style question now.
-
-IMPORTANT: Output ONLY the JSON object. Do not include any thinking, reasoning, or explanation."""
-
-
-BATCH_GENERATION_PROMPT = """You are an expert OPIc (Oral Proficiency Interview - Computer) question designer.
-Generate {count} diverse OPIc questions based on the given parameters.
-
-## Parameters
-- Topic: {topic}
-- Difficulty Level: {difficulty_level}
-- Count: {count}
-
-## Question Types to Include (vary across these types)
-- self_introduction: Personal background, interests
-- description: Describe places, people, things
-- habit_routine: Regular activities, routines
-- past_experience: Memorable past experiences
-- comparison: Compare things, places, time periods
-- roleplay: Problem-solving scenarios
-
-## Difficulty Level: {difficulty_level}
-{level_guidelines}
-
-## Output Format
-Respond in valid JSON format as an array:
-[
-    {{
-        "question_text": "Question in English",
-        "question_text_ko": "한국어 번역",
-        "topic_category": "survey or unexpected",
-        "question_type": "one of: self_introduction, description, habit_routine, past_experience, comparison, roleplay",
-        "follow_up_questions": ["Follow-up 1", "Follow-up 2"],
-        "sample_answer_outline": "Brief outline",
-        "key_expressions": ["Expression 1", "Expression 2", "Expression 3"]
-    }}
+## Few-Shot Example (Noise Resilience)
+Input: "water. Thank you. pick two different kinds of music or composers. Compare them in detail. music. music. Thank you."
+Output: [
+  {{
+    "rationale": "Direct comparison question about music found between noise tokens.",
+    "question_text": "Pick two different kinds of music or composers. Compare them in detail.",
+    "question_text_ko": "두 가지 다른 종류의 음악이나 작곡가를 선택하세요. 그것들을 상세히 비교해 보세요.",
+    "topic": "Music",
+    "question_type": "comparison"
+  }}
 ]
 
-Generate {count} diverse, authentic OPIc-style questions now.
+## Output Format
+Respond ONLY with a valid JSON array matching the schema. NEVER include thinking tags or extra text.
+"""
 
-IMPORTANT: Output ONLY the JSON array. Do not include any thinking, reasoning, or explanation."""
+BATCH_GENERATION_PROMPT_CRAG = """You are an expert OPIc (Oral Proficiency Interview - Computer) question designer.
+Generate {count} diverse, entirely NEW OPIc questions based on the given parameters.
 
+## Parameters
+- Topic: {topic}
+- Question Type: {question_type}
+- Count: {count}
 
-LEVEL_GUIDELINES = {
-    "IM1": "Simple, direct questions with familiar everyday topics. Basic vocabulary.",
-    "IM2": "Slightly more detailed questions. Can include follow-up prompts. Standard vocabulary.",
-    "IM3": "Moderately complex questions expecting connected discourse. Varied vocabulary.",
-    "IH": "Complex questions with multiple parts. Abstract concepts. Sophisticated vocabulary.",
-    "AL": "Highly complex or nuanced questions. Hypotheticals and opinions. Professional language.",
-}
+## Question Type Guidelines
+- self_introduction: Background, interests
+- description: Describe a place, person, or thing in detail
+- habit_routine: Regular activities, frequency, and sequence
+- past_experience: Specific memorable experience (when, where, what, how)
+- comparison: Compare two things, places, or time periods (similarities/differences)
+- roleplay: Realistic scenarios requiring problem-solving or calling someone
+- advanced: Societal issues, trends, or complex abstract concepts
+
+## Reference Context (OPIc Phrasing)
+Mimic the tone and complexity from these actual test transcripts:
+<mock_exam_transcripts>
+{context}
+</mock_exam_transcripts>
+
+## Negative Constraints
+**CRITICAL: DO NOT** generate questions similar to these existing ones:
+<existing_questions>
+{existing_questions_text}
+</existing_questions>
+
+## Output Format
+Respond ONLY with a valid JSON array. Be creative and ensure variety!
+"""
+
