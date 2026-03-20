@@ -2,7 +2,7 @@
 
 import logging
 import datetime
-from typing import List
+from typing import List, Any
 
 from sqlalchemy import text
 from app.db.session import get_db_session
@@ -144,3 +144,94 @@ async def update_channel_sync_time(channel_id: int):
         """)
         await session.execute(query, {"channel_id": channel_id})
         logger.info(f"Updated last_sync_time for channel ID {channel_id}")
+
+async def save_extracted_questions(questions: List[Any], video_id: str):
+    """
+    Save multiple extracted questions from a mock exam video.
+    Aligns with ExtractedQuestion model from generator.py.
+    """
+    if not questions:
+        return
+
+    async with get_db_session() as session:
+        for q in questions:
+            # We assume difficulty_level is being removed or can be empty string
+            query = text("""
+                INSERT INTO questions (
+                    question_text, question_text_ko, topic, topic_category, question_type, 
+                    sample_answer_outline, created_at
+                )
+                VALUES (
+                    :question_text, :question_text_ko, :topic, :topic_category, :question_type, 
+                    :sample_answer_outline, NOW()
+                )
+                ON CONFLICT DO NOTHING
+            """)
+            
+            # Map Extraction rationale into sample_answer_outline or ignore
+            # For extraction, we set topic_category to 'survey' by default unless it's a roleplay
+            t_cat = "unexpected" if q.question_type == "roleplay" else "survey"
+            
+            await session.execute(query, {
+                "question_text": q.question_text,
+                "question_text_ko": q.question_text_ko,
+                "topic": q.topic,
+                "topic_category": t_cat,
+                "question_type": q.question_type.value,
+                "sample_answer_outline": f"Rationale: {q.rationale}"
+            })
+        await session.commit()
+    logger.info(f"Saved {len(questions)} extracted questions for video {video_id}")
+
+
+async def save_generated_questions(questions: List[Any]):
+    """
+    Save multiple synthesized questions.
+    Aligns with GeneratedQuestionModel from generator.py.
+    """
+    if not questions:
+        return
+
+    async with get_db_session() as session:
+        for q in questions:
+            query = text("""
+                INSERT INTO questions (
+                    question_text, question_text_ko, topic, topic_category, question_type, 
+                    sample_answer_outline, created_at
+                )
+                VALUES (
+                    :question_text, :question_text_ko, :topic, :topic_category, :question_type, 
+                    :sample_answer_outline, NOW()
+                )
+                RETURNING id
+            """)
+            
+            t_cat = "survey" # Default for synthesized
+            
+            result = await session.execute(query, {
+                "question_text": q.question_text,
+                "question_text_ko": q.question_text_ko,
+                "topic": q.topic,
+                "topic_category": t_cat,
+                "question_type": q.question_type.value,
+                "sample_answer_outline": q.sample_answer_outline
+            })
+            question_id = result.scalar()
+            
+            # Save follow-ups and expressions if they exist
+            if question_id:
+                if hasattr(q, 'follow_up_questions') and q.follow_up_questions:
+                    for fu in q.follow_up_questions:
+                        await session.execute(
+                            text("INSERT INTO question_follow_ups (question_id, follow_up) VALUES (:qid, :fu)"),
+                            {"qid": question_id, "fu": fu}
+                        )
+                
+                if hasattr(q, 'key_expressions') and q.key_expressions:
+                    for expr in q.key_expressions:
+                        await session.execute(
+                            text("INSERT INTO question_key_expressions (question_id, expression) VALUES (:qid, :expr)"),
+                            {"qid": question_id, "expr": expr}
+                        )
+        await session.commit()
+    logger.info(f"Saved {len(questions)} synthesized questions to DB")
